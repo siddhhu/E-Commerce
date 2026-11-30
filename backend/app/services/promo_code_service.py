@@ -1,6 +1,6 @@
 """Promo Code Service"""
 
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import or_
@@ -12,6 +12,23 @@ from app.core.exceptions import BadRequestException, NotFoundException
 from app.models.promo_code import PromoCode, PromoCodeCreate, PromoCodeUpdate, PromoDiscountType
 
 MIN_PAYABLE_AFTER_PROMO = Decimal("1.00")
+
+
+def _utcnow() -> datetime:
+    """Timezone-aware UTC now.
+
+    `promo_codes.expires_at`/`updated_at` are TIMESTAMP WITH TIME ZONE in Postgres,
+    and asyncpg rejects naive datetimes bound against those columns
+    ("Datetime values must have timezone information").
+    """
+    return datetime.now(timezone.utc)
+
+
+def _aware(value: datetime | None) -> datetime | None:
+    """Treat incoming naive datetimes as UTC so they can be written to a tz column."""
+    if value is None or value.tzinfo is not None:
+        return value
+    return value.replace(tzinfo=timezone.utc)
 
 
 class PromoCodeService:
@@ -31,7 +48,7 @@ class PromoCodeService:
         return result.scalars().all()
 
     async def list_active_public(self, limit: int = 6) -> list[PromoCode]:
-        now = datetime.utcnow()
+        now = _utcnow()
         result = await self.session.execute(
             select(PromoCode)
             .where(
@@ -102,7 +119,7 @@ class PromoCodeService:
             max_discount_amount=data.max_discount_amount,
             is_active=data.is_active,
             max_uses=data.max_uses,
-            expires_at=data.expires_at,
+            expires_at=_aware(data.expires_at),
         )
         self.session.add(promo)
         await self.session.commit()
@@ -112,9 +129,11 @@ class PromoCodeService:
 
     async def update(self, promo: PromoCode, data: PromoCodeUpdate) -> PromoCode:
         update_data = data.model_dump(exclude_unset=True)
+        if "expires_at" in update_data:
+            update_data["expires_at"] = _aware(update_data["expires_at"])
         for field, value in update_data.items():
             setattr(promo, field, value)
-        promo.updated_at = datetime.utcnow()
+        promo.updated_at = _utcnow()
         self.session.add(promo)
         await self.session.commit()
         await self.session.refresh(promo)
@@ -127,7 +146,7 @@ class PromoCodeService:
         if not promo.is_active:
             raise BadRequestException("Promo code is inactive")
 
-        if promo.expires_at and promo.expires_at < datetime.utcnow():
+        if promo.expires_at and promo.expires_at < _utcnow():
             raise BadRequestException("Promo code has expired")
 
         if promo.max_uses is not None and promo.used_count >= promo.max_uses:
@@ -149,7 +168,7 @@ class PromoCodeService:
 
     async def mark_used(self, promo: PromoCode) -> None:
         promo.used_count += 1
-        promo.updated_at = datetime.utcnow()
+        promo.updated_at = _utcnow()
         self.session.add(promo)
         await self.session.commit()
         response_cache.clear_prefix("promo_codes_active")
