@@ -2,7 +2,7 @@
   "expo": {
     "name": "Pranjay",
     "slug": "pranjay-app",
-    "version": "1.0.4",
+    "version": "1.0.6",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "pranjayapp",
@@ -18,7 +18,7 @@
     },
     "android": {
       "package": "com.pranjay.shop",
-      "versionCode": 9,
+      "versionCode": 11,
       "googleServicesFile": "./google-services.json",
       "permissions": [
         "android.permission.CAMERA",
@@ -69,7 +69,7 @@
       ]
     ],
     "extra": {
-      "apiUrl": "https://e-commerce-p21z.vercel.app"
+      "apiUrl": "https://pranjay-backend.onrender.com"
     }
   }
 }

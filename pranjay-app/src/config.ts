@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 
 const extra = (Constants.expoConfig?.extra ?? {}) as Record<string, unknown>;
 
-const DEFAULT_API_URL = 'https://e-commerce-p21z.vercel.app';
+const DEFAULT_API_URL = 'https://pranjay-backend.onrender.com';
 
 function firstNonEmpty(...values: Array<string | undefined>): string | undefined {
     return values.find((value) => typeof value === 'string' && value.trim().length > 0)?.trim();
