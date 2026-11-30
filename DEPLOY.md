@@ -1,141 +1,149 @@
-# Pranjay — Render Deployment Guide
+# Pranjay — Deploying the Backend (no Vercel, no card)
 
-## Services Overview
+## Where things stand
 
-| Service | Platform | URL (after deploy) |
-|---------|----------|--------------------|
-| Frontend (Next.js) | Render Web Service | `https://pranjay-frontend.onrender.com` |
-| Backend (FastAPI) | Render Web Service | `https://pranjay-backend.onrender.com` |
-| Database (PostgreSQL) | Render Managed DB | Auto-provisioned |
+| Piece | Current state |
+|-------|---------------|
+| Android app | Built, but its API URL points at the dead Vercel backend |
+| Backend (FastAPI) | Code is ready to run on any host — proven to boot in 13 s using 132 MB |
+| Frontend (Next.js) | Was on Render (`pranjay-frontend.onrender.com`); Vercel project is billing-blocked |
+| Database | **Supabase** (free, always-on) — keep port **6543** on the connection string |
+| Vercel | Whole project returns `402 Payment required / DEPLOYMENT_DISABLED`. Not used any more. |
+
+Two hosts can run the backend. Pick one:
+
+| Host | Cost | Always on? | Notes |
+|------|------|-----------|-------|
+| **Render — free web service** | **$0** | Sleeps after 15 min idle, ~60 s to wake | No card. Recommended to start. The app waits up to 75 s, so a cold start no longer errors. |
+| Railway — Hobby | **$5/month** | **Yes** | No cold start ever. Your usage is ~$1.80/month, so the $5 minimum covers it. |
+
+Render's free tier gives **750 instance-hours/month**. That is roughly one always-on service
+(~730 h), so run **only the backend** there. A second free service (e.g. the frontend) pushes
+you over and Render suspends both.
 
 ---
 
-## Step 1 — Push to GitHub
+## Option A — Render free (recommended, $0)
 
-Make sure your code is pushed to GitHub. The `render.yaml` at the root of the repo tells Render exactly how to build everything.
+### 1. Deploy the backend
+
+1. [dashboard.render.com](https://dashboard.render.com) → **New +** → **Blueprint**
+2. Pick the repo `siddhhu/E-Commerce` → **Connect**
+3. Render reads `render.yaml` and proposes **both** `pranjay-backend` and `pranjay-frontend`.
+   Delete the `pranjay-frontend` service from the proposal — keep only **pranjay-backend**.
+   (If the old `pranjay-frontend` service still exists in the dashboard, delete or suspend it too.)
+4. **Apply** / **Create**. It builds with `pip install -r requirements.txt` and starts
+   `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+
+Do **not** add `alembic upgrade head` to the start command: the schema already exists in
+Supabase, so replaying migrations would fail and the service would never boot. `app.main`
+runs `create_all` and idempotent column/index migrations on startup instead.
+
+### 2. Paste the secrets
+
+Service **pranjay-backend** → **Environment** → add each of these (values only in the dashboard):
+
+```
+DATABASE_URL                  = postgresql+asyncpg://postgres.<project>:<password>@aws-1-ap-northeast-1.pooler.supabase.com:6543/postgres
+FIREBASE_SERVICE_ACCOUNT_JSON = <firebase-adminsdk.json, minified to one line>
+SUPABASE_URL                  = https://<project>.supabase.co
+SUPABASE_KEY                  = <supabase service_role key>
+RESEND_API_KEY                = re_<...>
+RAZORPAY_KEY_ID               = rzp_live_<...>
+RAZORPAY_KEY_SECRET           = <live secret>
+```
+
+Minify the Firebase JSON:
 
 ```bash
-git add .
-git commit -m "production ready"
-git push origin main
-```
-
----
-
-## Step 2 — Create Render Account & Deploy
-
-1. Go to [render.com](https://render.com) → Sign up (free)
-2. Click **"New → Blueprint"**
-3. Connect your GitHub repo
-4. Render will auto-read `render.yaml` and create:
-   - PostgreSQL database (`pranjay-db`)
-   - Backend web service (`pranjay-backend`)
-   - Frontend web service (`pranjay-frontend`)
-
----
-
-## Step 3 — Set Secret Environment Variables
-
-After deployment, go to each service in Render dashboard and set these **manually** (they contain secrets):
-
-### Backend Service (`pranjay-backend`) → Environment
-
-```
-FIREBASE_SERVICE_ACCOUNT_JSON = <paste entire firebase-adminsdk.json as one line>
-SUPABASE_URL                  = https://xxxx.supabase.co
-SUPABASE_KEY                  = your-supabase-service-role-key
-RAZORPAY_KEY_ID               = rzp_live_xxxx
-RAZORPAY_KEY_SECRET           = your-live-secret
-RESEND_API_KEY                = re_xxxx
-```
-
-**How to get FIREBASE_SERVICE_ACCOUNT_JSON:**
-```bash
-# Run this in terminal — it prints it as a single line you can paste
 python3 -c "import json; print(json.dumps(json.load(open('backend/firebase-adminsdk.json'))))"
 ```
 
----
+`APP_ENV=production`, `DEBUG=false`, generates `SECRET_KEY` / `JWT_SECRET_KEY`, and the CORS
+list are already in `render.yaml`. Save → Render redeploys automatically.
 
-## Step 4 — Custom Domain (pranjay.com)
-
-### Frontend domain:
-1. Render → `pranjay-frontend` → **Settings → Custom Domains** → Add `pranjay.com` and `www.pranjay.com`
-2. Render gives you a CNAME record
-
-### Backend domain (optional — for cleaner API URLs):
-1. Render → `pranjay-backend` → **Settings → Custom Domains** → Add `api.pranjay.com`
-
-### DNS Records (in your domain registrar — GoDaddy/Namecheap):
-```
-Type    Name    Value
-CNAME   @       pranjay-frontend.onrender.com
-CNAME   www     pranjay-frontend.onrender.com
-CNAME   api     pranjay-backend.onrender.com    (optional)
-```
-
-> Note: Some registrars don't allow CNAME on root `@`. Use their "ALIAS" or "ANAME" record type instead.
-
----
-
-## Step 5 — Update API URL After Custom Domain
-
-Once `pranjay.com` is live, update in Render dashboard:
-
-**Frontend env var:**
-```
-NEXT_PUBLIC_API_URL = https://pranjay-backend.onrender.com
-```
-(or `https://api.pranjay.com` if you set up that custom domain)
-
----
-
-## Step 6 — Firebase: Authorize Your Domain
-
-> Without this, phone OTP login won't work on your live site!
-
-1. Go to [Firebase Console](https://console.firebase.google.com) → project `pranjay-ec`
-2. **Authentication → Settings → Authorized Domains**
-3. Add: `pranjay.com`, `www.pranjay.com`, `pranjay-frontend.onrender.com`
-
----
-
-## Step 7 — Create Admin User on Production
-
-After backend is live, use Render's **Shell** tab on the backend service:
+### 3. Prove it is alive
 
 ```bash
-python -m scripts.create_admin admin@pranjay.com YourStrongPassword123!
+curl -sS https://pranjay-backend.onrender.com/health
+# {"status":"healthy"}
+
+curl -sS -o /dev/null -w '%{http_code}\n' https://pranjay-backend.onrender.com/api/v1/home/bootstrap
+# 200
 ```
 
----
-
-## Step 8 — Razorpay (Go Live for Real Payments)
-
-1. Login to [razorpay.com](https://razorpay.com)  
-2. Complete **KYC** (upload GST certificate + bank details)
-3. Get **Live API Keys** from Settings → API Keys
-4. Update `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in Render
+First call after idle can take ~60 s. That is the free tier waking up, not a bug.
 
 ---
 
-## Supabase Setup (for Product Image Uploads)
+## Option B — Railway Hobby ($5/month, never sleeps)
 
-1. [supabase.com](https://supabase.com) → Create free project → region: Singapore  
-2. **Storage → New Bucket** → name: `products` → toggle **Public**  
-3. **Settings → API** → copy URL + service_role key  
-4. Add to Render backend env vars  
+1. [railway.com](https://railway.com) → **Login with GitHub** → **New Project** → **Deploy from GitHub repo** → `siddhhu/E-Commerce`
+2. Service → **Settings** → **Root Directory** = `/backend`
+3. Service → **Settings** → **Config-as-code path** = `/backend/railway.json` (health check `/health`)
+4. **Variables** → paste the same seven values as above
+5. **Settings → Networking → Generate Domain** → gives `https://<name>.up.railway.app`
+6. Upgrade to **Hobby ($5)** only once the deploy is green — the 30-day trial is always-on anyway
+7. Workspace → **Usage** → email alert at `$5`. (The *hard* limit has a $10 minimum, so the honest worst case is $10.)
+
+Railway builds `backend/Dockerfile`, which reads `$PORT` from the environment.
 
 ---
 
-## Cost Summary
+## Option C — Keep it warm for free (Render only)
+
+Free services sleep after 15 minutes. To avoid the wait, create a free monitor at
+[cron-job.org](https://cron-job.org) that requests your `/health` URL every 10 minutes.
+
+This only works with **one** free service on the account (see the 750-hour note above).
+
+---
+
+## After the backend URL exists
+
+### 4. Point the app at it
+
+Two places, both must match (no trailing slash, no `/api/v1`):
+
+- `pranjay-app/app.json` → `expo.extra.apiUrl`
+- `pranjay-app/src/config.ts` → `DEFAULT_API_URL`
+
+Then bump `expo.version` (1.0.6) and `expo.android.versionCode` (11) and rebuild:
+
+```bash
+cd pranjay-app
+JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home bash scripts/build-store.sh
+```
+
+Output: `pranjay-app/dist/Pranjay-1.0.6-vc11-release.apk` and `…-vc11.aab`.
+
+### 5. Point the website at it
+
+If the Next.js frontend is ever redeployed, set `NEXT_PUBLIC_API_URL` to the backend URL and
+**redeploy** — `NEXT_PUBLIC_*` values are baked in at build time. Also update the value in
+`render.yaml` if that file is the source of truth for that service.
+
+### 6. Firebase authorized domains
+
+Firebase Console → project `pranjay-ec` → **Authentication → Settings → Authorized domains**:
+add the frontend domain (`pranjay.com`, `www.pranjay.com`, and any Render/Vercel frontend URL).
+Not needed for the Android app itself.
+
+### 7. CORS
+
+The backend must allow the frontend origin in `CORS_ORIGINS` (already set in `render.yaml` for
+`pranjay.com`, `www.pranjay.com`, `capacitor://localhost`, `http://localhost`). Add any new
+frontend URL, then redeploy the backend.
+
+---
+
+## Cost summary
 
 | Item | Cost |
 |------|------|
-| Render (backend + frontend) | Free |
-| Render PostgreSQL | Free (90 days) → then use Supabase DB free |
-| Supabase (storage) | Free |
-| Firebase (auth) | Free |
-| Razorpay | Free setup (2% per transaction) |
-| Resend (email) | Free (3k/month) |
-| **Total/month** | **₹0** |
+| Backend hosting (Render free) | $0 |
+| Backend hosting (Railway Hobby, optional) | $5/month |
+| Supabase (database + image storage) | $0 (pauses after ~7 days of full inactivity) |
+| Firebase (phone OTP) | $0 |
+| Resend (order emails) | $0 (3,000/month) |
+| Razorpay | $0 setup + ~2% per transaction |

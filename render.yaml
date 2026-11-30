@@ -11,7 +11,10 @@ services:
     plan: free
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # No `alembic upgrade head` here: the schema already exists in Supabase (created by
+    # create_all), so replaying migrations would fail and the service would never start.
+    # app.main runs create_all + idempotent column/index migrations on startup instead.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
