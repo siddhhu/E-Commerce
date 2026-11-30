@@ -27,13 +27,17 @@ you over and Render suspends both.
 
 ### 1. Deploy the backend
 
-1. [dashboard.render.com](https://dashboard.render.com) → **New +** → **Blueprint**
+0. In [dashboard.render.com](https://dashboard.render.com), open the old/dead **pranjay-backend**
+   service (the one that no longer answers) → **Settings → Delete Web Service**. This frees the
+   name so the new service gets exactly `https://pranjay-backend.onrender.com` again
+   (the app, CORS list and docs all assume that hostname).
+1. **New +** → **Blueprint**
 2. Pick the repo `siddhhu/E-Commerce` → **Connect**
-3. Render reads `render.yaml` and proposes **both** `pranjay-backend` and `pranjay-frontend`.
-   Delete the `pranjay-frontend` service from the proposal — keep only **pranjay-backend**.
-   (If the old `pranjay-frontend` service still exists in the dashboard, delete or suspend it too.)
-4. **Apply** / **Create**. It builds with `pip install -r requirements.txt` and starts
-   `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+3. Render reads `render.yaml`, which now declares **only `pranjay-backend`** — the frontend is
+   deliberately left out so the Blueprint does not create a second free service (which would
+   blow the shared 750 instance-hours). The live `pranjay-frontend` service is untouched.
+4. **Apply / Deploy Blueprint**. It builds with `pip install -r requirements.txt` and starts
+   `uvicorn app.main:app --host 0.0.0.0 --port $PORT` on Python 3.11.9, health check `/health`.
 
 Do **not** add `alembic upgrade head` to the start command: the schema already exists in
 Supabase, so replaying migrations would fail and the service would never boot. `app.main`
@@ -59,8 +63,13 @@ Minify the Firebase JSON:
 python3 -c "import json; print(json.dumps(json.load(open('backend/firebase-adminsdk.json'))))"
 ```
 
-`APP_ENV=production`, `DEBUG=false`, generates `SECRET_KEY` / `JWT_SECRET_KEY`, and the CORS
-list are already in `render.yaml`. Save → Render redeploys automatically.
+`APP_ENV=production`, `DEBUG=false`, generated `SECRET_KEY` / `JWT_SECRET_KEY`, `PYTHON_VERSION=3.11.9`
+and the CORS list are already in `render.yaml`. Save → Render redeploys automatically.
+
+Only `DATABASE_URL` is strictly required for the API to serve data. Without
+`FIREBASE_SERVICE_ACCOUNT_JSON` phone OTP login fails; without `SUPABASE_*` product image uploads
+fail; without `RESEND_API_KEY` emails are skipped (logged, not fatal). If you leave the two
+`RAZORPAY_*` values empty the live keys already compiled into `app/config.py` are used.
 
 ### 3. Prove it is alive
 
@@ -132,8 +141,8 @@ Not needed for the Android app itself.
 ### 7. CORS
 
 The backend must allow the frontend origin in `CORS_ORIGINS` (already set in `render.yaml` for
-`pranjay.com`, `www.pranjay.com`, `capacitor://localhost`, `http://localhost`). Add any new
-frontend URL, then redeploy the backend.
+`pranjay.com`, `www.pranjay.com`, `pranjay-frontend.onrender.com`, `capacitor://localhost` and
+`http://localhost`). Add any new frontend URL, then redeploy the backend.
 
 ---
 
