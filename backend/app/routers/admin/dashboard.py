@@ -15,6 +15,7 @@ from app.database import get_session
 from app.models.user import User, UserRole
 from app.models.product import Product
 from app.models.order import Order, OrderItem, OrderStatus, PaymentStatus, PaymentMethod
+from app.core.time_utils import utcnow
 
 router = APIRouter()
 
@@ -48,9 +49,9 @@ def _date_range(date: Optional[str]):
         try:
             target = datetime.strptime(date, "%Y-%m-%d")
         except ValueError:
-            target = datetime.utcnow()
+            target = utcnow()
     else:
-        target = datetime.utcnow()
+        target = utcnow()
     start = target.replace(hour=0, minute=0, second=0, microsecond=0)
     return start, start + timedelta(days=1)
 

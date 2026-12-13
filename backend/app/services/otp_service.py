@@ -12,6 +12,7 @@ from app.config import settings
 from app.core.exceptions import OTPExpiredException, OTPInvalidException
 from app.core.security import generate_otp, hash_otp, verify_otp
 from app.models.otp import OTPCode
+from app.core.time_utils import utcnow
 
 
 class OTPService:
@@ -33,7 +34,7 @@ class OTPService:
         otp_hash = hash_otp(otp)
         
         # Calculate expiry
-        expires_at = datetime.utcnow() + timedelta(minutes=settings.otp_expire_minutes)
+        expires_at = utcnow() + timedelta(minutes=settings.otp_expire_minutes)
         
         # Invalidate any existing unused OTPs for this email
         existing_otps = await self.session.execute(
@@ -76,7 +77,7 @@ class OTPService:
             raise OTPInvalidException()
         
         # Check if expired
-        if datetime.utcnow() > otp_record.expires_at:
+        if utcnow() > otp_record.expires_at:
             otp_record.is_used = True
             await self.session.commit()
             raise OTPExpiredException()
@@ -95,7 +96,7 @@ class OTPService:
         """Clean up expired OTPs. Returns count of deleted records."""
         result = await self.session.execute(
             select(OTPCode).where(
-                OTPCode.expires_at < datetime.utcnow()
+                OTPCode.expires_at < utcnow()
             )
         )
         expired_otps = result.scalars().all()

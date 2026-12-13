@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from uuid import UUID, uuid4
 
 from sqlmodel import Field, Relationship, SQLModel, UniqueConstraint
+from app.core.time_utils import utcnow
 
 if TYPE_CHECKING:
     from app.models.product import Product
@@ -25,8 +26,8 @@ class CartItem(CartItemBase, table=True):
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     user_id: UUID = Field(foreign_key="users.id", index=True)
     product_id: UUID = Field(foreign_key="products.id")
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)
     
     # Relationships
     user: "User" = Relationship(back_populates="cart_items")

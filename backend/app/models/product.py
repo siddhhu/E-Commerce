@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Optional
 from uuid import UUID, uuid4
 
 from sqlmodel import Field, Relationship, SQLModel, Column, JSON
+from app.core.time_utils import utcnow
 
 if TYPE_CHECKING:
     from app.models.brand import Brand
@@ -52,8 +53,8 @@ class Product(ProductBase, table=True):
     attributes: dict = Field(default={}, sa_column=Column(JSON))
     # Multi-category support: JSON array of category UUIDs
     category_ids: list = Field(default=[], sa_column=Column(JSON))
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)
     
     # Relationships
     category: Optional["Category"] = Relationship(back_populates="products")
@@ -77,7 +78,7 @@ class ProductImage(ProductImageBase, table=True):
     
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     product_id: UUID = Field(foreign_key="products.id")
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utcnow)
     
     # Relationships
     product: "Product" = Relationship(back_populates="images")

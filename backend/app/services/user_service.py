@@ -14,6 +14,7 @@ from sqlmodel import select
 from app.core.exceptions import BadRequestException, NotFoundException
 from app.core.security import hash_password
 from app.models.user import User, UserRole, UserUpdate, SellerStatus
+from app.core.time_utils import utcnow
 
 
 class UserService:
@@ -159,7 +160,7 @@ class UserService:
         user.bank_ifsc = bank_ifsc.strip().upper()
         user.bank_name = bank_name.strip() if bank_name else None
         user.seller_status = "pending"
-        user.updated_at = datetime.utcnow()
+        user.updated_at = utcnow()
 
         self.session.add(user)
         await self.session.commit()
@@ -224,7 +225,7 @@ class UserService:
         if user.seller_status == "approved" and user.seller_username and user.seller_plain_password:
             if user.seller_username != username:
                 user.seller_username = username
-                user.updated_at = datetime.utcnow()
+                user.updated_at = utcnow()
                 self.session.add(user)
                 await self.session.commit()
                 await self.session.refresh(user)
@@ -257,7 +258,7 @@ class UserService:
         user.hashed_password = hash_password(plain_password) # used by login endpoint
         user.seller_status = "approved"
         user.is_verified = True
-        user.updated_at = datetime.utcnow()
+        user.updated_at = utcnow()
 
         self.session.add(user)
         await self.session.commit()
@@ -270,7 +271,7 @@ class UserService:
         user = await self.get_user_by_id(user_id)
 
         user.seller_status = "rejected"
-        user.updated_at = datetime.utcnow()
+        user.updated_at = utcnow()
 
         self.session.add(user)
         await self.session.commit()

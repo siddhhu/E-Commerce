@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Optional
 
 from app.models.user import User
+from app.core.time_utils import utcnow
 
 GST_REGEX = re.compile(r"^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$")
 PAN_REGEX = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]{1}$")
@@ -86,4 +87,4 @@ def apply_kyc_to_user(user: User, document_type: str, document_number: str, docu
     setattr(user, field_name, normalize_document_number(document_type, document_number))
     user.kyc_document_type = document_type
     user.kyc_document_url = document_url
-    user.kyc_verified_at = datetime.utcnow()
+    user.kyc_verified_at = utcnow()

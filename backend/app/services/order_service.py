@@ -27,6 +27,7 @@ from app.core.cache import response_cache
 from app.core.delivery import calculate_delivery_fee
 from app.core.pricing import calculate_bulk_discount, calculate_checkout_amounts
 from app.services.storage_service import storage_service
+from app.core.time_utils import utcnow
 
 
 def _clear_public_product_cache() -> None:
@@ -162,11 +163,11 @@ class OrderService:
             "promo_discount": str(promo_discount.quantize(Decimal("0.01"))),
             "bulk_discount": str(bulk_discount),
         }
-        order.updated_at = datetime.utcnow()
+        order.updated_at = utcnow()
     
     def _generate_order_number(self) -> str:
         """Generate unique order number."""
-        timestamp = datetime.utcnow().strftime("%Y%m%d")
+        timestamp = utcnow().strftime("%Y%m%d")
         random_part = secrets.token_hex(4).upper()
         return f"PRJ-{timestamp}-{random_part}"
     
@@ -359,7 +360,7 @@ class OrderService:
                 shipping_amount=shipping_amount,
                 tax_amount=tax_amount,
                 total_amount=total_amount,
-                placed_at=datetime.utcnow(),
+                placed_at=utcnow(),
                 order_metadata={
                     "promo_discount": str(promo_discount.quantize(Decimal("0.01"))),
                     "bulk_discount": str(amounts["bulk_discount"]),
@@ -495,9 +496,9 @@ class OrderService:
         
         # Update timestamps
         if status == OrderStatus.SHIPPED:
-            order.shipped_at = datetime.utcnow()
+            order.shipped_at = utcnow()
         elif status == OrderStatus.DELIVERED:
-            order.delivered_at = datetime.utcnow()
+            order.delivered_at = utcnow()
         
         self.session.add(order)
         await self.session.commit()
@@ -584,7 +585,7 @@ class OrderService:
         cancellation_reason = (reason or "Item unavailable").strip()[:500]
 
         item.is_cancelled = True
-        item.cancelled_at = datetime.utcnow()
+        item.cancelled_at = utcnow()
         item.cancellation_reason = cancellation_reason
         self.session.add(item)
 
@@ -604,7 +605,7 @@ class OrderService:
                 metadata["refund_due_amount"] = str((existing_refund_due + refund_due).quantize(Decimal("0.01")))
                 metadata["refund_reason"] = "One or more order items were cancelled because they were unavailable."
         metadata["last_adjustment_reason"] = cancellation_reason
-        metadata["last_adjusted_at"] = datetime.utcnow().isoformat()
+        metadata["last_adjusted_at"] = utcnow().isoformat()
         order.order_metadata = metadata
 
         order.invoice_url = None
@@ -734,7 +735,7 @@ class OrderService:
         total_revenue = result.scalar() or 0
         
         # Orders today
-        today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+        today_start = utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
         result = await self.session.execute(
             select(func.count(Order.id)).where(Order.created_at >= today_start)
         )

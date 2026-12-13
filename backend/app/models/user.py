@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 import sqlalchemy as sa
 from sqlmodel import Field, Relationship, SQLModel
+from app.core.time_utils import utcnow
 
 if TYPE_CHECKING:
     from app.models.address import Address
@@ -89,8 +90,8 @@ class User(UserBase, table=True):
     __tablename__ = "users"
     
     id: UUID = Field(default_factory=uuid4, primary_key=True)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)
     
     # Relationships
     addresses: list["Address"] = Relationship(back_populates="user")

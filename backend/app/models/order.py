@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Optional
 from uuid import UUID, uuid4
 
 from sqlmodel import Column, Field, JSON, Relationship, SQLModel
+from app.core.time_utils import utcnow
 
 if TYPE_CHECKING:
     from app.models.address import Address
@@ -74,8 +75,8 @@ class Order(OrderBase, table=True):
     placed_at: Optional[datetime] = Field(default=None)
     shipped_at: Optional[datetime] = Field(default=None)
     delivered_at: Optional[datetime] = Field(default=None)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)
     
     # Relationships
     user: Optional["User"] = Relationship(back_populates="orders")
@@ -102,7 +103,7 @@ class OrderItem(OrderItemBase, table=True):
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     order_id: UUID = Field(foreign_key="orders.id")
     product_id: Optional[UUID] = Field(default=None, foreign_key="products.id")
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utcnow)
     
     # Relationships
     order: "Order" = Relationship(back_populates="items")

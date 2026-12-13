@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Optional
 from uuid import UUID, uuid4
 
 from sqlmodel import Field, Relationship, SQLModel
+from app.core.time_utils import utcnow
 
 if TYPE_CHECKING:
     from app.models.product import Product
@@ -25,7 +26,7 @@ class Brand(BrandBase, table=True):
     __tablename__ = "brands"
     
     id: UUID = Field(default_factory=uuid4, primary_key=True)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    created_at: datetime = Field(default_factory=utcnow)
     
     # Relationships
     products: list["Product"] = Relationship(back_populates="brand")
