@@ -1,7 +1,7 @@
 """
 Banner Model
 """
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 from uuid import UUID, uuid4
 
@@ -22,8 +22,10 @@ class Banner(BannerBase, table=True):
     __tablename__ = "banners"
     
     id: UUID = Field(default_factory=uuid4, primary_key=True)
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    # The columns are TIMESTAMP WITH TIME ZONE in Postgres and asyncpg rejects
+    # naive datetimes, so keep both timestamps timezone-aware.
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
 class BannerCreate(BannerBase):

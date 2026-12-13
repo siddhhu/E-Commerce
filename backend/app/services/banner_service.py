@@ -1,6 +1,7 @@
 """
 Banner Service - Database operations for banners
 """
+from datetime import datetime, timezone
 from typing import Optional
 from uuid import UUID
 
@@ -64,6 +65,7 @@ class BannerService:
         update_data = banner_in.model_dump(exclude_unset=True)
         for field, value in update_data.items():
             setattr(banner, field, value)
+        banner.updated_at = datetime.now(timezone.utc)
         
         self.session.add(banner)
         await self.session.commit()
