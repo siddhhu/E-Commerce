@@ -541,8 +541,9 @@ class OrderService:
         order = await self.get_order_by_id(order_id)
         order.payment_status = payment_status
         
-        # If payment confirmed, update order status
-        if payment_status == PaymentStatus.PAID:
+        # A paid payment only moves a still-pending order forward.
+        # Never downgrade an order that is already processing/shipped/delivered.
+        if payment_status == PaymentStatus.PAID and order.status == OrderStatus.PENDING:
             order.status = OrderStatus.CONFIRMED
         
         self.session.add(order)

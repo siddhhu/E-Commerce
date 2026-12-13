@@ -143,13 +143,32 @@ async def list_orders_admin(
 @router.get("/{order_id}", response_model=OrderRead)
 async def get_order_admin(
     order_id: UUID,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_admin),
     session: AsyncSession = Depends(get_session)
 ):
     """Get order details (admin)."""
     order_service = OrderService(session)
     order = await order_service.get_order_by_id(order_id)
-    
+
+    # Older orders (or orders placed while storage was down) have no invoice.
+    # Generate it now so the admin panel can show the download link.
+    if not order.invoice_url and order.status != OrderStatus.CANCELLED:
+        from app.database import get_session as _get_session
+        from app.services.invoice_service import InvoiceService
+
+        order_id_for_invoice = order.id
+
+        async def _generate_invoice_bg():
+            try:
+                async for bg_session in _get_session():
+                    await InvoiceService.generate_and_upload_invoice(order_id_for_invoice, bg_session)
+                    break
+            except Exception as e:
+                print(f"[BG] Invoice generation failed for order {order_id_for_invoice}: {e}")
+
+        background_tasks.add_task(_generate_invoice_bg)
+
     return build_order_read(order)
 
 
