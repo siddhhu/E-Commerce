@@ -12,6 +12,7 @@ import Link from 'next/link';
 
 const STATUS_STYLES: Record<string, string> = {
     pending: 'bg-amber-50 text-amber-700 border-amber-200',
+    confirmed: 'bg-teal-50 text-teal-700 border-teal-200',
     processing: 'bg-blue-50 text-blue-700 border-blue-200',
     shipped: 'bg-purple-50 text-purple-700 border-purple-200',
     delivered: 'bg-green-50 text-green-700 border-green-200',
@@ -84,6 +85,7 @@ export default function AdminOrdersPage() {
                         >
                             <option value="">All Statuses</option>
                             <option value="pending">Pending</option>
+                            <option value="confirmed">Confirmed</option>
                             <option value="processing">Processing</option>
                             <option value="shipped">Shipped</option>
                             <option value="delivered">Delivered</option>
@@ -116,7 +118,7 @@ export default function AdminOrdersPage() {
                                                 <td className="px-6 py-4">
                                                     <div className="flex justify-between items-start">
                                                         <div>
-                                                            <p className="font-semibold text-slate-900">#{order.order_number.substring(0, 8)}</p>
+                                                            <p className="font-semibold text-slate-900 break-all">#{order.order_number}</p>
                                                             <p className="text-xs text-slate-500 mt-1">{formatDate(order.created_at)}</p>
                                                         </div>
                                                         <div className="text-right">
@@ -133,6 +135,7 @@ export default function AdminOrdersPage() {
                                                             className={`text-xs font-semibold rounded-md border px-2 py-1 ${STATUS_STYLES[order.status] || STATUS_STYLES.cancelled}`}
                                                         >
                                                             <option value="pending">Pending</option>
+                                                            <option value="confirmed">Confirmed</option>
                                                             <option value="processing">Processing</option>
                                                             <option value="shipped">Shipped</option>
                                                             <option value="delivered">Delivered</option>
@@ -171,7 +174,7 @@ export default function AdminOrdersPage() {
                                     <div key={order.id} className="p-4 space-y-3">
                                         <div className="flex items-start justify-between">
                                             <div>
-                                                <p className="font-bold text-slate-900">#{order.order_number.substring(0, 8)}</p>
+                                                <p className="font-bold text-slate-900 break-all">#{order.order_number}</p>
                                                 <p className="text-xs text-slate-500 mt-0.5">{formatDate(order.created_at)}</p>
                                             </div>
                                             <div className="text-right">
@@ -198,6 +201,7 @@ export default function AdminOrdersPage() {
                                                 className={`text-xs font-semibold rounded-md border px-2 py-1.5 ${STATUS_STYLES[order.status] || STATUS_STYLES.cancelled}`}
                                             >
                                                 <option value="pending">Pending</option>
+                                                <option value="confirmed">Confirmed</option>
                                                 <option value="processing">Processing</option>
                                                 <option value="shipped">Shipped</option>
                                                 <option value="delivered">Delivered</option>

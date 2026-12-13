@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import { adminApi, Order } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -9,7 +9,8 @@ import { useToast } from '@/hooks/use-toast';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import Link from 'next/link';
 
-export default function AdminOrderDetailPage({ params }: { params: { id: string } }) {
+export default function AdminOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = use(params);
     const [order, setOrder] = useState<Order | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [cancellingItemId, setCancellingItemId] = useState<string | null>(null);
@@ -18,7 +19,7 @@ export default function AdminOrderDetailPage({ params }: { params: { id: string 
     const fetchOrder = async () => {
         setIsLoading(true);
         try {
-            const data = await adminApi.getOrder(params.id);
+            const data = await adminApi.getOrder(id);
             setOrder(data);
         } catch (error: any) {
              toast({
@@ -33,11 +34,11 @@ export default function AdminOrderDetailPage({ params }: { params: { id: string 
 
     useEffect(() => {
         fetchOrder();
-    }, [params.id]);
+    }, [id]);
 
     const handleStatusChange = async (newStatus: string) => {
         try {
-            await adminApi.updateOrderStatus(params.id, newStatus);
+            await adminApi.updateOrderStatus(id, newStatus);
             toast({ title: "Order status updated successfully" });
             fetchOrder(); // refresh data
         } catch (error: any) {
@@ -60,7 +61,7 @@ export default function AdminOrderDetailPage({ params }: { params: { id: string 
 
         setCancellingItemId(itemId);
         try {
-            const updatedOrder = await adminApi.cancelOrderItem(params.id, itemId, reason.trim() || 'Item unavailable');
+            const updatedOrder = await adminApi.cancelOrderItem(id, itemId, reason.trim() || 'Item unavailable');
             setOrder(updatedOrder);
             toast({
                 title: 'Product cancelled from order',
@@ -205,6 +206,7 @@ export default function AdminOrderDetailPage({ params }: { params: { id: string 
                                         className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary"
                                     >
                                         <option value="pending">Pending</option>
+                                        <option value="confirmed">Confirmed</option>
                                         <option value="processing">Processing</option>
                                         <option value="shipped">Shipped</option>
                                         <option value="delivered">Delivered</option>
