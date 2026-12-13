@@ -17,8 +17,13 @@ export function formatPrice(price: number): string {
 
 export const formatCurrency = formatPrice;
 
+// Old WordPress images are gone (the host answers 404 over https), so never
+// request them: each one cost a slow failed request and slowed every page.
+const DEAD_IMAGE_HOSTS = ['pranjay.com/wp-content', 'www.pranjay.com/wp-content'];
+
 export function resolveImageUrl(url?: string | null): string {
     if (!url) return '/placeholder.jpg';
+    if (DEAD_IMAGE_HOSTS.some((host) => url.includes(host))) return '/placeholder.jpg';
     if (url.startsWith('http') || url.startsWith('data:') || url.startsWith('blob:')) return url;
 
     if (url.startsWith('/uploads')) {

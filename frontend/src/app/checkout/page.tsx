@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
+import { QuietLink as Link } from '@/components/ui/quiet-link';
 import { CreditCard, Banknote, MapPin, ArrowLeft, CheckCircle2, ShoppingBag, FileText, AlertCircle, CheckCircle, Building2, Shield, Truck } from 'lucide-react';
 
 import Script from 'next/script';
@@ -445,7 +445,7 @@ export default function CheckoutPage() {
                     currency: "INR",
                     name: "Pranjay Cosmetics",
                     description: `Order of ${items.length} item${items.length !== 1 ? 's' : ''}`,
-                    image: "/logo.png",
+                    image: "/logo.jpg",
                     order_id: prep.razorpay_order_id,
                     prefill: { name: address.full_name, email: user?.email || "customer@example.com", contact: address.phone },
                     theme: { color: "#0f172a" },
