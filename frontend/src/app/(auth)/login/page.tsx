@@ -80,6 +80,16 @@ function LoginForm() {
             throw new Error('Firebase is not configured. Please check Firebase web config.');
         }
 
+        // A previous verifier leaves its rendered widget inside the anchor, and a
+        // second render throws "reCAPTCHA has already been rendered in this element".
+        // Always start from a clean anchor so retrying Send OTP works.
+        if (window.recaptchaVerifier) {
+            try { window.recaptchaVerifier.clear(); } catch (e) { /* ignore */ }
+            window.recaptchaVerifier = null;
+        }
+        const anchorEl = document.getElementById('recaptcha-anchor');
+        if (anchorEl) anchorEl.innerHTML = '';
+
         if (!window.recaptchaVerifier) {
             try {
                 const useVisibleRecaptcha = isNativeApp();
