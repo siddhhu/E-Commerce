@@ -19,6 +19,8 @@ class StorageService:
         self.client = None
         self.bucket = settings.supabase_bucket
         self._initialized = False
+        # Last failure reason, kept for the admin storage status page.
+        self.last_error: Optional[str] = None
     
     @property
     def is_available(self) -> bool:
@@ -57,11 +59,17 @@ class StorageService:
                 async with httpx.AsyncClient(timeout=30.0) as client:
                     response = await client.post(api_url, content=file_content, headers=headers)
                     if response.status_code in (200, 201):
+                        self.last_error = None
                         return f"{base_url}/storage/v1/object/public/{self.bucket}/{unique_name}"
                     else:
+                        self.last_error = f"Supabase {response.status_code}: {response.text[:300]}"
                         print(f"REST Upload failed ({response.status_code}): {response.text}")
             except Exception as e:
+                self.last_error = f"Supabase request failed: {e}"
                 print(f"REST Upload Exception: {e}")
+        else:
+            self.last_error = "SUPABASE_URL or SUPABASE_KEY is not set"
+            print("Storage: SUPABASE_URL/SUPABASE_KEY missing, using local filesystem")
 
         # On serverless platforms (e.g., Vercel), the filesystem is read-only except /tmp.
         # If Supabase isn't configured, we should fail fast instead of attempting local writes.
@@ -75,7 +83,7 @@ class StorageService:
         try:
             uploads_dir = Path(os.getenv("UPLOADS_DIR", "uploads"))
             full_dir = uploads_dir / folder
-            await run_in_threadpool(full_dir.mkdir, True, True)
+            await run_in_threadpool(lambda: full_dir.mkdir(parents=True, exist_ok=True))
 
             local_filename = f"{uuid.uuid4()}.{ext}"
             full_path = full_dir / local_filename
@@ -83,6 +91,7 @@ class StorageService:
 
             return f"/uploads/{folder}/{local_filename}"
         except Exception as e:
+            self.last_error = f"Local upload failed: {e}"
             print(f"Local upload fallback failed: {e}")
             return None
 
