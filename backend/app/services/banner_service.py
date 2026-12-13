@@ -52,7 +52,7 @@ class BannerService:
     
     async def create_banner(self, banner_in: BannerCreate) -> Banner:
         """Create a new banner."""
-        banner = Banner.from_orm(banner_in)
+        banner = Banner.model_validate(banner_in)
         self.session.add(banner)
         await self.session.commit()
         await self.session.refresh(banner)
@@ -61,7 +61,7 @@ class BannerService:
     
     async def update_banner(self, banner: Banner, banner_in: BannerUpdate) -> Banner:
         """Update a banner."""
-        update_data = banner_in.dict(exclude_unset=True)
+        update_data = banner_in.model_dump(exclude_unset=True)
         for field, value in update_data.items():
             setattr(banner, field, value)
         

@@ -73,9 +73,19 @@ if uploads_dir_env or enable_local_uploads:
 async def global_exception_handler(request: Request, exc: Exception):
     import traceback
     traceback.print_exc()
+    # ServerErrorMiddleware sits outside CORSMiddleware, so a crash reply loses the
+    # CORS headers and the browser reports a misleading CORS error instead of the
+    # real status. Echo the allowed origin back so the client can read the 500.
+    headers = {}
+    origin = request.headers.get("origin")
+    if origin and origin in settings.cors_origins:
+        headers["Access-Control-Allow-Origin"] = origin
+        headers["Access-Control-Allow-Credentials"] = "true"
+        headers["Vary"] = "Origin"
     return JSONResponse(
         status_code=500,
         content={"detail": "An internal server error occurred. Please try again."},
+        headers=headers,
     )
 
 # API Router prefix
