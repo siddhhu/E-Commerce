@@ -24,6 +24,7 @@ from app.routers.admin import users as admin_users
 from app.routers.admin import categories as admin_categories
 from app.routers.admin import brands as admin_brands
 from app.routers.admin import storage as admin_storage
+from app.routers.admin import email as admin_email
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -139,6 +140,9 @@ app.include_router(
 )
 app.include_router(
     admin_storage.router, prefix=f"{API_PREFIX}/admin/storage", tags=["Admin - Storage"]
+)
+app.include_router(
+    admin_email.router, prefix=f"{API_PREFIX}/admin/email", tags=["Admin - Email"]
 )
 # app.include_router(
 #     migrate_images.router, prefix=f"{API_PREFIX}/admin/migrate", tags=["Admin - Migration"]
