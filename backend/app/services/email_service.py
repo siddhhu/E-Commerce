@@ -37,6 +37,10 @@ class EmailService:
             resend.api_key = settings.resend_api_key
         self.from_email = settings.email_from
         self.admin_email = settings.admin_email
+        # ADMIN_EMAIL may hold more than one address, separated by commas.
+        self.admin_emails = [
+            addr.strip() for addr in (settings.admin_email or "").split(",") if addr.strip()
+        ]
         self.frontend_url = settings.frontend_url.rstrip("/")
         self._enabled = bool(settings.resend_api_key)
 
@@ -212,9 +216,12 @@ class EmailService:
         items_count: int,
         order_id: str | None = None,
     ) -> bool:
-        """Send new order notification to admin."""
+        """Send new order notification to admin (all ADMIN_EMAIL addresses)."""
         if not self._enabled:
             self._log_skip("send_order_notification_to_admin", self.admin_email)
+            return False
+        if not self.admin_emails:
+            print("[Email] ADMIN_EMAIL is empty — cannot send the new order alert")
             return False
         try:
             admin_link = (
@@ -224,7 +231,7 @@ class EmailService:
             )
             params = {
                 "from": self.from_email,
-                "to": [self.admin_email],
+                "to": self.admin_emails,
                 "subject": f"🛒 New Order - {order_number}",
                 "html": f"""
                     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
