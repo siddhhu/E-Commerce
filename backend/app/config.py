@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     supabase_bucket: str = "products"
 
     # Invoice seller details for marketplace/admin-owned products
-    invoice_company_name: str = "PARLOUR HOUSE"
+    invoice_company_name: str = "MAHAGANPATI"
     invoice_company_gst: Optional[str] = "10ACEFM4547Q1C9"
     invoice_company_address: str = ""
     

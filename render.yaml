@@ -47,10 +47,14 @@ services:
       # ── Email (Resend) ──
       - key: RESEND_API_KEY
         sync: false   # Set manually in Render dashboard
+      # EMAIL_FROM must be on a domain verified in Resend, or Resend rejects the
+      # send with 403. pranjay.com is added in Resend but its DNS records are still
+      # missing at Name.com, so the domain status is "failed".
       - key: EMAIL_FROM
         value: noreply@pranjay.com
+      # New-order alerts go here. One or more addresses, comma separated.
       - key: ADMIN_EMAIL
-        value: admin@pranjay.com
+        value: pawantheblizz@gmail.com
       # ── Razorpay (switch to live keys for production) ──
       - key: RAZORPAY_KEY_ID
         sync: false   # Set manually in Render dashboard
