@@ -229,3 +229,43 @@ async def cancel_order_admin(
     order_service = OrderService(session)
     order = await order_service.cancel_order(order_id)
     return build_order_read(order)
+
+
+@router.post("/{order_id}/invoice/regenerate", response_model=OrderRead)
+async def regenerate_order_invoice_admin(
+    order_id: UUID,
+    current_user: User = Depends(get_current_admin),
+    session: AsyncSession = Depends(get_session)
+):
+    """Rebuild an order's invoice PDF with the current company details.
+
+    The old file is replaced, so an old invoice can be corrected without
+    changing the order itself.
+    """
+    from fastapi import HTTPException
+    from app.services.invoice_service import InvoiceService
+    from app.services.storage_service import storage_service
+
+    order_service = OrderService(session)
+    order = await order_service.get_order_by_id(order_id)
+    if order.status == OrderStatus.CANCELLED:
+        raise HTTPException(status_code=400, detail="Cancelled orders do not get an invoice")
+
+    old_url = order.invoice_url
+    order.invoice_url = None
+    session.add(order)
+    await session.commit()
+
+    new_url = await InvoiceService.generate_and_upload_invoice(order_id, session)
+    if not new_url:
+        # Keep the old invoice link if the rebuild failed.
+        order.invoice_url = old_url
+        session.add(order)
+        await session.commit()
+        raise HTTPException(status_code=500, detail="Could not rebuild the invoice")
+
+    if old_url and old_url != new_url:
+        await storage_service.delete_file(old_url)
+
+    await session.refresh(order)
+    return build_order_read(order)
