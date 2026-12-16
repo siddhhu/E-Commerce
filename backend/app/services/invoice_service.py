@@ -67,6 +67,39 @@ def short_text(value: str | None, max_len: int) -> str:
     return text[: max_len - 3].rstrip() + "..."
 
 
+def wrap_text(pdf: FPDF, text: str, max_width: float) -> list[str]:
+    """Split text into lines that fit inside max_width (uses current font)."""
+    words = (text or "").split()
+    if not words:
+        return []
+    lines: list[str] = []
+    current = ""
+    for word in words:
+        candidate = f"{current} {word}".strip()
+        if current and pdf.get_string_width(candidate) > max_width:
+            lines.append(current)
+            current = word
+        else:
+            current = candidate
+    if current:
+        lines.append(current)
+    return lines
+
+
+def format_seller_address(address) -> str:
+    """Build a readable single-line seller address from an Address row."""
+    if not address:
+        return ""
+    parts = [
+        getattr(address, "address_line1", None),
+        getattr(address, "address_line2", None),
+        getattr(address, "city", None),
+        getattr(address, "state", None),
+        getattr(address, "postal_code", None),
+    ]
+    return ", ".join(str(p).strip() for p in parts if p and str(p).strip())
+
+
 def gst_state_code(gst_number: str | None, state: str | None = None) -> str | None:
     if gst_number and len(gst_number) >= 2 and gst_number[:2].isdigit():
         return gst_number[:2]
@@ -146,6 +179,21 @@ class InvoiceService:
                 seller_result = await session.execute(select(User).where(User.id.in_(seller_ids)))
                 seller_users = {seller.id: seller for seller in seller_result.scalars().all()}
 
+            # Seller registered address (default address first)
+            seller_addresses: dict[uuid.UUID, str] = {}
+            if seller_ids:
+                from app.models.address import Address
+                addr_result = await session.execute(
+                    select(Address).where(Address.user_id.in_(seller_ids))
+                )
+                for addr in addr_result.scalars().all():
+                    formatted = format_seller_address(addr)
+                    if not formatted:
+                        continue
+                    existing = seller_addresses.get(addr.user_id)
+                    if existing is None or getattr(addr, "is_default", False):
+                        seller_addresses[addr.user_id] = formatted
+
             # Group items by seller
             seller_groups = {}
             for item in active_items:
@@ -155,7 +203,10 @@ class InvoiceService:
                 if seller:
                     seller_name = seller.business_name or seller.full_name or prod.seller_name or settings.invoice_company_name
                     seller_gst = seller.gst_number or ""
-                    seller_address = "Registered seller on Pranjay"
+                    seller_address = (
+                        seller_addresses.get(seller.id)
+                        or (settings.invoice_company_address or "")
+                    )
                 else:
                     seller_name = prod.seller_name if prod and prod.seller_name else settings.invoice_company_name
                     seller_gst = settings.invoice_company_gst or ""
@@ -184,7 +235,16 @@ class InvoiceService:
                 card_y = pdf.get_y()
                 pdf.set_draw_color(226, 232, 240)
                 pdf.set_fill_color(248, 250, 252)
-                pdf.rect(10, card_y, 92, 38, 'DF')
+
+                # Work out how many lines the seller address needs so the card fits it.
+                pdf.set_font('helvetica', '', 8)
+                seller_address_lines = wrap_text(pdf, seller_address, 82)
+                if len(seller_address_lines) > 4:
+                    seller_address_lines = seller_address_lines[:3]
+                    last = seller_address_lines[-1]
+                    seller_address_lines[-1] = (last[:36].rstrip() + '...') if len(last) > 39 else last
+                card_h = max(38, 21 + (5 if seller_gst else 0) + 4 * len(seller_address_lines))
+                pdf.rect(10, card_y, 92, card_h, 'DF')
                 pdf.rect(108, card_y, 92, 38, 'DF')
 
                 pdf.set_xy(14, card_y + 4)
@@ -194,14 +254,17 @@ class InvoiceService:
                 pdf.set_x(14)
                 pdf.set_font('helvetica', 'B', 11)
                 pdf.set_text_color(15, 23, 42)
-                pdf.cell(84, 6, short_text(seller_name, 36), ln=True)
-                pdf.set_x(14)
+                pdf.multi_cell(84, 6, seller_name)
                 pdf.set_font('helvetica', '', 9)
                 if seller_gst:
-                    pdf.cell(84, 5, f'GSTIN: {seller_gst}', ln=True)
                     pdf.set_x(14)
-                if seller_address:
-                    pdf.cell(84, 5, short_text(seller_address, 45), ln=True)
+                    pdf.cell(84, 5, f'GSTIN: {seller_gst}', ln=True)
+                if seller_address_lines:
+                    pdf.set_font('helvetica', '', 8)
+                    pdf.set_text_color(51, 65, 85)
+                    for line in seller_address_lines:
+                        pdf.set_x(14)
+                        pdf.cell(84, 4, line, ln=True)
 
                 pdf.set_xy(112, card_y + 4)
                 pdf.set_font('helvetica', 'B', 9)
@@ -222,7 +285,7 @@ class InvoiceService:
                     pdf.set_font('helvetica', '', 8)
                     pdf.cell(60, 5, short_text(value, 34), ln=True)
 
-                pdf.set_y(card_y + 44)
+                pdf.set_y(card_y + card_h + 6)
 
                 # --- Bill / Ship To card ---
                 addr_y = pdf.get_y()
@@ -263,7 +326,7 @@ class InvoiceService:
                 pdf.set_font('helvetica', 'B', 8)
                 pdf.set_text_color(255, 255, 255)
 
-                col_widths = [8, 34, 22, 10, 28, 20, 20, 20, 28]
+                col_widths = [8, 56, 16, 10, 23, 17, 17, 17, 26]
                 headers = ['#', 'Item', 'HSN Code', 'Qty', 'Taxable Value', 'CGST', 'SGST', 'IGST', 'Invoice Amt']
                 for i in range(len(headers)):
                     pdf.cell(col_widths[i], 7, headers[i], border=1, align='C', fill=True)
@@ -289,21 +352,41 @@ class InvoiceService:
                 is_interstate = bool(seller_state_code and buyer_state_code and seller_state_code != buyer_state_code)
                 
                 for idx, item in enumerate(items, 1):
-                    pdf.set_fill_color(248, 250, 252) if fill else pdf.set_fill_color(255, 255, 255)
-                    pdf.cell(col_widths[0], 7, str(idx), border=1, align='C', fill=True)
-                    
-                    name = item.product_name
-                    if len(name) > 22:
-                        name = name[:19] + '...'
-                        
+                    prod = products.get(item.product_id)
+                    name = (item.product_name or (prod.name if prod else '') or '').strip()
+                    # Show the full product name; wrap it inside the Item column.
+                    pdf.set_font('helvetica', '', 8)
+                    name_lines = wrap_text(pdf, name, col_widths[1] - 2) or ['-']
+                    line_h = 4
+                    row_h = max(7, len(name_lines) * line_h + 3)
+
+                    fill_color = (248, 250, 252) if fill else (255, 255, 255)
+                    pdf.set_fill_color(*fill_color)
+                    pdf.set_draw_color(203, 213, 225)
+                    pdf.set_text_color(15, 23, 42)
+                    pdf.set_font('helvetica', '', 8)
+
+                    x0 = pdf.get_x()
+                    y0 = pdf.get_y()
+                    pdf.cell(col_widths[0], row_h, str(idx), border=1, align='C', fill=True)
+
+                    # Item name cell with wrapped lines
+                    name_x = pdf.get_x()
+                    pdf.rect(name_x, y0, col_widths[1], row_h, 'DF')
+                    pdf.set_xy(name_x + 1, y0 + (row_h - len(name_lines) * line_h) / 2)
+                    for li, line in enumerate(name_lines):
+                        pdf.set_x(name_x + 1)
+                        pdf.cell(col_widths[1] - 2, line_h, line, border=0, align='L')
+                        if li < len(name_lines) - 1:
+                            pdf.ln(line_h)
+                    pdf.set_xy(name_x + col_widths[1], y0)
+
                     hsn_code = item.product_sku or '-'
                     if len(hsn_code) > 12:
                         hsn_code = hsn_code[:12]
 
-                    pdf.cell(col_widths[1], 7, name, border=1, align='L', fill=True)
-                    pdf.cell(col_widths[2], 7, hsn_code, border=1, align='C', fill=True)
-                    pdf.cell(col_widths[3], 7, str(item.quantity), border=1, align='C', fill=True)
-                    prod = products.get(item.product_id)
+                    pdf.cell(col_widths[2], row_h, hsn_code, border=1, align='C', fill=True)
+                    pdf.cell(col_widths[3], row_h, str(item.quantity), border=1, align='C', fill=True)
                     gst_rate = Decimal(str(getattr(prod, 'gst_percentage', 18))) if prod else Decimal("18")
                     gross_line_total = Decimal(str(item.total_price))
                     line_discount = (
@@ -323,12 +406,12 @@ class InvoiceService:
                         sgst_amount = gst_amount / Decimal("2")
                         igst_amount = Decimal("0")
 
-                    pdf.cell(col_widths[4], 7, money(taxable_value), border=1, align='R', fill=True)
-                    pdf.cell(col_widths[5], 7, money(cgst_amount), border=1, align='R', fill=True)
-                    pdf.cell(col_widths[6], 7, money(sgst_amount), border=1, align='R', fill=True)
-                    pdf.cell(col_widths[7], 7, money(igst_amount), border=1, align='R', fill=True)
-                    pdf.cell(col_widths[8], 7, money(paid_line_total), border=1, align='R', fill=True)
-                    pdf.ln()
+                    pdf.cell(col_widths[4], row_h, money(taxable_value), border=1, align='R', fill=True)
+                    pdf.cell(col_widths[5], row_h, money(cgst_amount), border=1, align='R', fill=True)
+                    pdf.cell(col_widths[6], row_h, money(sgst_amount), border=1, align='R', fill=True)
+                    pdf.cell(col_widths[7], row_h, money(igst_amount), border=1, align='R', fill=True)
+                    pdf.cell(col_widths[8], row_h, money(paid_line_total), border=1, align='R', fill=True)
+                    pdf.set_xy(x0, y0 + row_h)
                     fill = not fill
                     seller_gross_total += gross_line_total
                     seller_discount += line_discount

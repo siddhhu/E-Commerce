@@ -111,19 +111,37 @@ class StorageService:
                 print(f"Error deleting local file: {e}")
                 return False
 
-        if not self.is_available:
-            return True
-            
-        try:
-            # Extract path from URL
-            # URL format: https://xxx.supabase.co/storage/v1/object/public/bucket/path
-            path = file_url.split(f"/storage/v1/object/public/{self.bucket}/")[-1]
-            
-            self.client.storage.from_(self.bucket).remove([path])
-            return True
-        except Exception as e:
-            print(f"Error deleting file: {e}")
+        # Extract path from URL
+        # URL format: https://xxx.supabase.co/storage/v1/object/public/bucket/path
+        marker = f"/storage/v1/object/public/{self.bucket}/"
+        if not file_url or marker not in file_url:
             return False
+        path = file_url.split(marker, 1)[1]
+
+        if self.is_available:
+            try:
+                self.client.storage.from_(self.bucket).remove([path])
+                return True
+            except Exception as e:
+                print(f"Error deleting file via SDK: {e}")
+
+        # REST fallback (used when the Supabase SDK client is not initialised)
+        if settings.supabase_url and settings.supabase_key:
+            try:
+                base_url = settings.supabase_url.rstrip("/")
+                api_url = f"{base_url}/storage/v1/object/{self.bucket}/{path}"
+                headers = {
+                    "Authorization": f"Bearer {settings.supabase_key}",
+                    "apikey": settings.supabase_key,
+                }
+                async with httpx.AsyncClient(timeout=30.0) as client:
+                    response = await client.delete(api_url, headers=headers)
+                    if response.status_code in (200, 204, 404):
+                        return True
+                    print(f"REST delete failed ({response.status_code}): {response.text[:200]}")
+            except Exception as e:
+                print(f"REST delete exception: {e}")
+        return False
     
     async def upload_product_image(
         self,
