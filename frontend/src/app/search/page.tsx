@@ -3,7 +3,7 @@
 import { ShopShell } from '@/components/layout/ShopShell';
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
+import { QuietLink as Link } from '@/components/ui/quiet-link';
 import { Search, Heart, ShoppingCart, ArrowLeft, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';

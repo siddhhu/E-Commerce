@@ -6,7 +6,7 @@
 |-------|---------------|
 | Android app | Built, but its API URL points at the dead Vercel backend |
 | Backend (FastAPI) | Code is ready to run on any host — proven to boot in 13 s using 132 MB |
-| Frontend (Next.js) | Was on Render (`pranjay-frontend.onrender.com`); Vercel project is billing-blocked |
+| Frontend (Next.js) | **Cloudflare Workers** (Freebuff Sites, Next 16 + OpenNext) — always on, no cold start. Production: `https://pranjay-n74hxf.freebuff.site`. The old Render `pranjay-frontend` is **suspended** (reversible) so the 750 h pool belongs to the backend |
 | Database | **Supabase** (free, always-on) — keep port **6543** on the connection string |
 | Vercel | Whole project returns `402 Payment required / DEPLOYMENT_DISABLED`. Not used any more. |
 
@@ -104,7 +104,131 @@ Railway builds `backend/Dockerfile`, which reads `$PORT` from the environment.
 Free services sleep after 15 minutes. To avoid the wait, create a free monitor at
 [cron-job.org](https://cron-job.org) that requests your `/health` URL every 10 minutes.
 
-This only works with **one** free service on the account (see the 750-hour note above).
+### The hour budget
+
+750 Free instance hours are **one shared pool per workspace**, not per service, and unused hours
+do not roll over. Only **awake** time is charged — a service that is asleep after 15 idle minutes
+costs nothing. If the pool runs out, Render suspends **every** free web service in the workspace
+until the 1st of the next month.
+
+| Plan | Hours/month | Fits in 750? |
+|------|-------------|--------------|
+| Both services 24/7 | ~1,460 | No — empty by ~day 15 |
+| Both warm 9 AM – 11 PM | ~850 | No — empty around day 26 |
+| Both warm 9 AM – 9 PM | ~730 | Yes, but only ~20 h spare |
+| **Backend 9 AM – 11 PM, frontend on demand** | **~425 + real traffic** | **Yes — ~300 h spare** |
+
+**Chosen plan (after the website moved to Cloudflare):** the website no longer runs on Render, so
+the whole pool belongs to the backend. The monitor pings **only the backend**,
+`https://pranjay-backend.onrender.com/health`, every 10 minutes **24 hours a day** (≈730 h, inside
+the 750 h pool). Result: the website is always up on Cloudflare and the API is always awake.
+
+Do **not** keep the old `pranjay-frontend` Render service awake at the same time — two always-on
+services is ~1,460 h and Render suspends everything. Leave it asleep, or suspend it once
+`pranjay.com` serves the Cloudflare deployment.
+
+**cron-job.org setup:** Create cronjob → Title `pranjay-backend keep-warm` → URL
+`https://pranjay-backend.onrender.com/health` → Execution schedule **Every 10 minutes**, all hours,
+timezone **Asia/Kolkata** → Save → *Test run* twice (the first one may time out while the service
+wakes).
+
+### Frontend on Cloudflare (done)
+
+`frontend/` was upgraded to Next 16.4.6 + React 19.1.10 (the OpenNext adapter needs Next 15.5.28+
+or 16.4.1+), built with `@opennextjs/cloudflare`, and deployed through Freebuff Sites:
+
+- Site id `8f3c1d2a-4b5e-4c7d-9a10-2e6f8b7c4d31`, preview `https://pranjay-n74hxf-preview.freebuff.site`
+- `frontend/.env.production` pins `NEXT_PUBLIC_API_URL` / `BACKEND_URL` to the Render backend,
+  because `NEXT_PUBLIC_*` values are baked into the client bundle at build time
+- `frontend/.npmrc` sets `legacy-peer-deps=true` (Radix/lucide still declare React 18 peers)
+- Rebuild + redeploy after any frontend change: `cd frontend && npx @opennextjs/cloudflare build`
+  is run by the Sites build step; the manifest is `frontend/freebuff-sites-build/manifest.json`
+
+After any change to `NEXT_PUBLIC_API_URL`, you must rebuild — editing it on a host has no effect.
+Production is published at `https://pranjay-n74hxf.freebuff.site` (preview:
+`https://pranjay-n74hxf-preview.freebuff.site`).
+
+### The free hosting allowance (read before adding anything to the frontend)
+
+Freebuff Sites runs on Cloudflare with a **per-site free allowance**. The one that bites is
+**20,000 requests per day** (plus 200,000/month, 1,000,000 ms CPU/day). When the daily request
+count passes the limit the whole site answers
+“This site has reached its hosting allowance. Please try again later.” and **publishes/deploys are
+refused too** — there is no way to serve or redeploy until the counter resets at
+**00:00 UTC (05:30 Asia/Kolkata)**.
+
+Observed on 2026-12-06: 20,143 / 20,000 daily requests → paused, while the monthly counter was
+only 34,282 / 200,000. So a pause is never about monthly traffic; it is one busy day.
+
+Every request the browser makes to `www.pranjay.com` is billed: the HTML document, each JS/CSS
+chunk, `/placeholder.jpg`, `<Link>` prefetches, RSC payloads. Product images do **not** count
+(Supabase/Shopify/Cloudinary), API calls do **not** count (they go to the Render backend directly).
+
+Rules that keep the allowance under control — keep them when editing the frontend:
+
+- **No prefetch on product/category grids.** `next/link` prefetches every `<Link>` that scrolls
+  into view, so a 40-card home page used to fire ~40 extra origin requests per visitor.
+  Always pass `prefetch={false}` on cards rendered in lists (`components/products/ProductCard.tsx`,
+  `components/shop/ProductCard.tsx`, the category grid in `components/home/HomePageClient.tsx`).
+- **No client-side route prefetching or “warm-up” fetches.** `components/layout/AppExperienceProvider.tsx`
+  used to inject four `<link rel="prefetch">` and two duplicate bootstrap API calls on every page
+  view; that is removed. Do not re-add it.
+- **No speculative requests** (`router.prefetch`, hidden `<img>` preloads of remote galleries,
+  background polling of `/api/...` on our own origin).
+- **Crawlers** are kept off per-user routes by `frontend/public/robots.txt`
+  (`/cart`, `/orders`, `/checkout`, `/search`, `/admin`, `/seller`, `/profile`, `/wishlist`).
+- Need more headroom without paying? The 5× tier is a paid upgrade; the only free alternative is
+  hosting the same Worker build on the owner’s own Cloudflare account (Workers free = 100,000
+  requests/day), which means owning DNS + R2 there instead of the managed Sites setup.
+
+If the site is paused: wait for 00:00 UTC, then rebuild and redeploy
+(`sites_prepare_next` → `sites_deploy`) — and check the request counter first, because a deploy is
+rejected while the site is paused.
+
+### Pointing pranjay.com at the Cloudflare site
+
+Sites attaches **a subdomain only — not the apex, not a wildcard**. So the site lives on
+`www.pranjay.com`, and bare `pranjay.com` redirects to it.
+
+State before starting (checked 2026-12-01): apex `A` = `216.198.79.1` (dead Vercel, returns 402),
+`www` CNAME = `05bef5a8d426a087.vercel-dns-017.com` (same dead project), nameservers are name.com's
+own — which URL forwarding requires, so the plan below works without moving nameservers.
+
+1. **Add the hostname.** Freebuff → Sites → `pranjay` → **Domains** → Production → add
+   `www.pranjay.com`. The panel then shows the exact CNAME target for this connection; copy it
+   verbatim (it is the one value that cannot be read from outside the panel).
+2. **name.com → `My Domains` → `pranjay.com` → `DNS Records`** (left sidebar; edit records here,
+   not nameservers):
+   - delete CNAME `www` → `05bef5a8d426a087.vercel-dns-017.com`
+   - delete A `@` (empty host) → `216.198.79.1`, plus any AAAA or leftover Vercel records
+   - add CNAME host `www` → *the target Sites shows*, TTL **300**
+3. **name.com → same domain → `Domain Actions` (left) → `URL Forwarding`** so the bare domain
+   works too (Sites cannot serve an apex):
+   - Subdomain: **leave blank** (blank = the bare domain; do not type `@`)
+   - Type: **Redirect** — a true `301 Permanent` may be listed as Domain Safe Pro only, in which
+     case plain Redirect is the free option
+   - Forwards to: `https://www.pranjay.com` (full URL, with `https://`)
+   - Note: name.com cannot forward paths or folders, so `pranjay.com/some-page` lands on the
+     home page. That is acceptable; the canonical host is `www`.
+   - Adding the first forwarding record can itself adjust the apex A records — re-check the
+     DNS record list afterwards and delete any A record it re-adds.
+4. **Wait** up to 24–48 h (usually minutes). Check with `dig +short www.pranjay.com` — it must
+   show the Sites target, not a Vercel IP; then
+   `curl -sSI https://www.pranjay.com | head -1` must be `HTTP/2 200`. HTTPS is issued
+   automatically once the record resolves.
+5. **Firebase Auth → Settings → Authorized domains**: add `www.pranjay.com` (keep `pranjay.com`),
+   otherwise phone/OTP sign-in fails on the new host.
+6. `pranjay.com` stops returning the old Vercel 402 only after this is done.
+
+CORS is already correct on the backend (verified: preflight from `https://www.pranjay.com` and
+`https://pranjay.com` returns 200 with the origin echoed). The temporary `*.freebuff.site` origin
+is **rejected** (400) — server-rendered pages work there, but signed-in API calls (login, cart,
+checkout) do not, so the custom domain is required for a working store, not just cosmetic.
+
+The `*.freebuff.site` addresses open normally from this machine as long as the Palo Alto DNS
+sinkhole is not in the path (a VPN/tunnel that filters DNS returns
+`sinkhole.paloaltonetworks.com` for the whole zone). With it off, `dig freebuff.site` returns
+Cloudflare IPs and the site responds 200.
 
 ---
 

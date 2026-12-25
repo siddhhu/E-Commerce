@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { QuietLink as Link } from '@/components/ui/quiet-link';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { ShoppingCart, Heart, Menu, Search, X, ChevronDown, Sparkles } from 'lucide-react';

@@ -49,7 +49,7 @@ export function MobileBottomNav({ native = false }: { native?: boolean }) {
                         <Link
                             key={href}
                             href={href}
-                            prefetch
+                            prefetch={false}
                             className={cn(
                                 'relative flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-all active:scale-95',
                                 active

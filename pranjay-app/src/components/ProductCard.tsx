@@ -212,11 +212,11 @@ const styles = StyleSheet.create({
     addBtn: {
         marginTop: 8,
         marginHorizontal: 10,
-        backgroundColor: colors.primarySoft,
-        paddingVertical: 7,
+        backgroundColor: colors.primary,
+        paddingVertical: 9,
         borderRadius: radius.pill,
         alignItems: 'center',
     },
     addBtnDisabled: { backgroundColor: '#F1F1F1' },
-    addBtnText: { color: colors.primary, fontWeight: '800', fontSize: 12 },
+    addBtnText: { color: '#fff', fontWeight: '800', fontSize: 12, letterSpacing: 0.2 },
 });

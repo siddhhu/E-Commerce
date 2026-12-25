@@ -19,7 +19,7 @@ import { api } from '@/src/lib/api';
 import type { Category, HomeBootstrap, ProductSummary } from '@/src/lib/types';
 import { ProductCard } from '@/src/components/ProductCard';
 import { BannerCarousel } from '@/src/components/BannerCarousel';
-import { FunnyLoader, ProductGridSkeleton, SectionHeader, Skeleton } from '@/src/components/ui';
+import { ErrorState, FunnyLoader, ProductGridSkeleton, SectionHeader, Skeleton } from '@/src/components/ui';
 import { useToast } from '@/src/components/Toast';
 import { formatPrice, resolveImageUrl } from '@/src/lib/format';
 import { SHOPPING_OFFERS } from '@/src/lib/pricing';
@@ -233,13 +233,23 @@ export default function HomeScreen() {
                     </Text>
                 </View>
 
-                {error ? (
-                    <View style={styles.errorCard}>
-                        <Text style={styles.errorTitle}>We could not load the store</Text>
-                        <Text style={styles.errorText}>{error}</Text>
-                        <Pressable style={styles.retryBtn} onPress={() => void load()}>
-                            <Text style={styles.retryText}>Try again</Text>
-                        </Pressable>
+                {error && !data ? (
+                    <ErrorState
+                        title="The shop is taking a moment"
+                        message={error}
+                        onRetry={() => {
+                            setLoading(true);
+                            void load();
+                        }}
+                    />
+                ) : null}
+
+                {error && data ? (
+                    <View style={styles.offlineStrip}>
+                        <Ionicons name="cloud-offline-outline" size={15} color={colors.warning} />
+                        <Text numberOfLines={2} style={styles.offlineText}>
+                            Showing your last saved catalogue — live prices will refresh when we reconnect.
+                        </Text>
                     </View>
                 ) : null}
 
@@ -450,25 +460,20 @@ const styles = StyleSheet.create({
         borderColor: '#F9DCE7',
     },
     offerText: { flex: 1, color: colors.primaryDark, fontSize: 11.5, fontWeight: '700' },
-    errorCard: {
-        margin: spacing.lg,
-        padding: 16,
-        borderRadius: radius.lg,
-        backgroundColor: colors.dangerSoft,
+    offlineStrip: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        marginHorizontal: spacing.lg,
+        marginTop: 12,
+        paddingVertical: 9,
+        paddingHorizontal: 12,
+        borderRadius: radius.md,
+        backgroundColor: colors.warningSoft,
         borderWidth: 1,
-        borderColor: '#FECACA',
+        borderColor: '#FDE68A',
     },
-    errorTitle: { fontWeight: '800', color: colors.danger, fontSize: 14 },
-    errorText: { marginTop: 4, fontSize: 12.5, color: '#7F1D1D' },
-    retryBtn: {
-        alignSelf: 'flex-start',
-        marginTop: 10,
-        paddingHorizontal: 14,
-        paddingVertical: 8,
-        backgroundColor: colors.danger,
-        borderRadius: 999,
-    },
-    retryText: { color: '#fff', fontWeight: '700', fontSize: 12 },
+    offlineText: { flex: 1, fontSize: 11.5, color: colors.warning, fontWeight: '600', lineHeight: 16 },
     section: { marginTop: 25 },
     catRow: { paddingHorizontal: spacing.lg, gap: 14 },
     catItem: { width: 74, alignItems: 'center' },

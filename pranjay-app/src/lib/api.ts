@@ -52,28 +52,70 @@ export function apiUrl(path: string): string {
 function friendlyNetworkError(error: unknown): Error {
     const message = error instanceof Error ? error.message : String(error);
     if (/abort/i.test(message)) {
-        return new Error('The request timed out. Check your connection and try again.');
+        return new Error(
+            'The server took too long to answer. It may be waking up — please try again in a few seconds.'
+        );
     }
     return new Error('Cannot reach Pranjay right now. Check your internet connection and try again.');
 }
 
+/**
+ * Turns an HTTP failure into something a shopper can act on.
+ *
+ * Hosting-level failures (a paused deployment, a billing block, a gateway error
+ * page) arrive as plain text or HTML, not our JSON envelope — reading the body
+ * once as text lets us recognise those instead of surfacing "Payment Required"
+ * or a raw 402/503 to the user.
+ */
 async function parseError(response: Response): Promise<string> {
+    let raw = '';
     try {
-        const data = (await response.json()) as { detail?: string | Array<{ msg: string; loc?: string[] }> };
-        if (typeof data.detail === 'string') return data.detail;
-        if (Array.isArray(data.detail)) {
-            return data.detail
-                .map((e) => {
-                    const field = e.loc?.filter((p) => p !== 'body').join('.');
-                    return field ? `${field}: ${e.msg}` : e.msg;
-                })
-                .join(', ');
-        }
+        raw = await response.text();
     } catch {
-        /* ignore */
+        /* no body */
     }
-    if (response.status >= 500) return 'Pranjay is having trouble right now. Please try again in a moment.';
-    return response.statusText || 'Request failed';
+
+    let detail: string | null = null;
+    if (raw) {
+        try {
+            const data = JSON.parse(raw) as { detail?: string | Array<{ msg: string; loc?: string[] }> };
+            if (typeof data.detail === 'string') {
+                detail = data.detail;
+            } else if (Array.isArray(data.detail)) {
+                detail = data.detail
+                    .map((e) => {
+                        const field = e.loc?.filter((p) => p !== 'body').join('.');
+                        return field ? `${field}: ${e.msg}` : e.msg;
+                    })
+                    .join(', ');
+            }
+        } catch {
+            /* not JSON — a hosting error page */
+        }
+    }
+
+    const unavailable =
+        response.status === 402 ||
+        response.status === 503 ||
+        /DEPLOYMENT_(DISABLED|BLOCKED|PAUSED)|payment required|service unavailable|application error/i.test(raw);
+    if (unavailable) {
+        return 'The shop is temporarily offline for maintenance. Please try again in a little while.';
+    }
+
+    if (response.status >= 500) {
+        return 'Pranjay is having trouble right now. Please try again in a moment.';
+    }
+
+    // Validation messages from our own API are the only ones worth showing verbatim.
+    if (detail && detail !== 'An internal server error occurred. Please try again.') return detail;
+
+    if (response.status === 401 || response.status === 403) return 'Please sign in again to continue.';
+    if (response.status === 404) return 'We could not find that item. It may no longer be available.';
+    if (response.status === 429) return 'Too many attempts. Please wait a moment and try again.';
+    if (response.statusText && !/^(payment required|service unavailable)$/i.test(response.statusText)) {
+        return response.statusText;
+    }
+    return 'Something went wrong. Please try again.';
 }
 
 async function request<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
@@ -87,7 +129,9 @@ async function request<T>(path: string, init: RequestInit = {}, retry = true): P
     if (token) headers.Authorization = `Bearer ${token}`;
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15_000);
+    // A sleeping free-tier backend can take 60s+ to answer its first request, so
+    // allow for a cold start instead of failing the shopper's very first tap.
+    const timer = setTimeout(() => controller.abort(), 75_000);
 
     let response: Response;
     try {

@@ -1,25 +1,10 @@
-"""Payment eligibility rules — COD limited to select PIN codes."""
+"""Payment eligibility rules — COD allowed only in Darbhanga PIN codes."""
 
-COD_ALLOWED_PIN_CODES = frozenset({
-    "846001",
-    "846002",
-    "846003",
-    "846004",
-    "846005",
-    "846008",
-    "846009",
-    "847101",
-    "847103",
-    "847104",
-    "847105",
-    "847121",
-    "847201",
-    "847239",
-    "848213",
-})
+# All Darbhanga district PIN codes start with 8460 (846001–846009 and more).
+COD_ALLOWED_PIN_PREFIX = "8460"
 
 COD_RESTRICTED_MESSAGE = (
-    "Cash on delivery is available only for select PIN codes. "
+    "Cash on delivery is available only in Darbhanga. "
     "Please use online payment for other delivery areas."
 )
 
@@ -34,7 +19,7 @@ def is_cod_allowed(postal_code: str, state: str = "") -> bool:
     """Return True when COD is available for the delivery PIN code."""
     _ = state  # kept for call-site compatibility
     pin = normalize_pin_code(postal_code)
-    return len(pin) == 6 and pin in COD_ALLOWED_PIN_CODES
+    return len(pin) == 6 and pin.startswith(COD_ALLOWED_PIN_PREFIX)
 
 
 def is_cod_allowed_for_state(state: str) -> bool:

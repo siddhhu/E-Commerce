@@ -1,5 +1,7 @@
 """Home page bootstrap — one round-trip for initial shop load."""
 
+import logging
+
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -17,6 +19,7 @@ from app.routers.categories import _category_product_image_map, _read_category
 from sqlmodel import select
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 class HomeBootstrapResponse(BaseModel):
@@ -68,15 +71,31 @@ async def home_bootstrap(
         for c in category_rows
     ]
 
-    promos = await promo_service.list_active_public(limit=3)
-    banners = await banner_service.list_banners(is_active=True)
+    # Promos and banners are decoration: if either lookup breaks, the shop must
+    # still open. Each is isolated (with a rollback, so the next query can run on
+    # a clean transaction) instead of failing the whole bootstrap with a 500.
+    try:
+        promos = await promo_service.list_active_public(limit=3)
+        promo_payload = [PromoCodeRead.model_validate(p).model_dump(mode="json") for p in promos]
+    except Exception:
+        logger.exception("home bootstrap: promo codes unavailable")
+        await session.rollback()
+        promo_payload = []
+
+    try:
+        banners = await banner_service.list_banners(is_active=True)
+        banner_payload = [BannerRead.model_validate(b).model_dump(mode="json") for b in banners]
+    except Exception:
+        logger.exception("home bootstrap: banners unavailable")
+        await session.rollback()
+        banner_payload = []
 
     content = HomeBootstrapResponse(
         featured=[i.model_dump(mode="json") for i in featured],
         discounted=[i.model_dump(mode="json") for i in discounted],
         categories=categories,
-        promos=[PromoCodeRead.model_validate(p).model_dump(mode="json") for p in promos],
-        banners=[BannerRead.model_validate(b).model_dump(mode="json") for b in banners],
+        promos=promo_payload,
+        banners=banner_payload,
     ).model_dump(mode="json")
 
     response_cache.set(cache_key, content, ttl_seconds=60)

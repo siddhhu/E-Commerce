@@ -46,7 +46,7 @@ function ProductCardInner({ product }: ProductCardProps) {
     const imageSrc = resolveImageUrl(imgError ? '/placeholder.jpg' : product.image_url);
 
     return (
-        <Link href={`/products/${product.slug}`} className="block">
+        <Link href={`/products/${product.slug}`} prefetch={false} className="block">
             <div className="bg-white rounded-xl border border-slate-100 shadow-sm hover:shadow-xl hover:-translate-y-0.5 transition-all duration-300 flex flex-col h-full overflow-hidden group">
                 
                 {/* Image & Badges Container */}

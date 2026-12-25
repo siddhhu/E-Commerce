@@ -95,7 +95,7 @@ export function NativeAppBar() {
                         </button>
                         <Link
                             href="/cart"
-                            prefetch
+                            prefetch={false}
                             className="relative grid h-10 w-10 place-items-center rounded-xl text-slate-600 active:scale-95 active:bg-pink-50 transition-transform"
                             aria-label="Cart"
                         >

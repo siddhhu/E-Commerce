@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { QuietLink as Link } from '@/components/ui/quiet-link';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { bannerApi, Banner } from '@/lib/api';
 import { resolveImageUrl, cn } from '@/lib/utils';

@@ -4,7 +4,7 @@ import { ShopShell } from '@/components/layout/ShopShell';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { User, Package, MapPin, Phone, Mail, Calendar, Settings, ChevronRight, LogOut, Building2, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
-import Link from 'next/link';
+import { QuietLink as Link } from '@/components/ui/quiet-link';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

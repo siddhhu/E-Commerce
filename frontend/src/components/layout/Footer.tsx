@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { QuietLink as Link } from '@/components/ui/quiet-link';
 import { Clock, Instagram, Mail, Phone, ShieldCheck, Sparkles, Truck } from 'lucide-react';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/lib/social';
 

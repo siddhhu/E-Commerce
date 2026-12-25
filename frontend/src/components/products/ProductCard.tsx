@@ -48,7 +48,7 @@ function ProductCardInner({
     return (
         <Card className="group flex h-full flex-col hover:shadow-lg transition-all duration-300">
             <div className="relative aspect-square shrink-0 overflow-hidden bg-muted">
-                <Link href={`/products/${product.slug}`} className="block relative h-full w-full">
+                <Link href={`/products/${product.slug}`} prefetch={false} className="block relative h-full w-full">
                     <Image
                         src={primaryImage}
                         alt={product.name}
@@ -99,7 +99,7 @@ function ProductCardInner({
             </div>
 
             <CardContent className="flex flex-1 flex-col p-3 sm:p-4">
-                <Link href={`/products/${product.slug}`}>
+                <Link href={`/products/${product.slug}`} prefetch={false}>
                     <h3 className="font-medium line-clamp-2 min-h-[2.5rem] sm:min-h-0 sm:truncate hover:text-primary transition-colors">
                         {product.name}
                     </h3>

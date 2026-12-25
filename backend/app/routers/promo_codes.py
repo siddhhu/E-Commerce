@@ -1,5 +1,6 @@
 """Promo Codes Router - validation/apply helpers"""
 
+import logging
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends
@@ -15,6 +16,7 @@ from app.models.user import User
 from app.services.promo_code_service import PromoCodeService
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 class PromoValidateRequest(BaseModel):
@@ -42,8 +44,15 @@ async def list_active_promo_codes(
         )
 
     service = PromoCodeService(session)
-    promos = await service.list_active_public(limit=safe_limit)
-    content = [PromoCodeRead.model_validate(promo).model_dump(mode="json") for promo in promos]
+    try:
+        promos = await service.list_active_public(limit=safe_limit)
+        content = [PromoCodeRead.model_validate(promo).model_dump(mode="json") for promo in promos]
+    except Exception:
+        # No active promos is a normal state, so degrade to an empty list rather
+        # than 500 this endpoint (and /home/bootstrap, which reuses the lookup).
+        logger.exception("promo codes: active list unavailable")
+        await session.rollback()
+        content = []
     response_cache.set(cache_key, content, ttl_seconds=60)
     return JSONResponse(
         content=content,

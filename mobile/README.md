@@ -1,6 +1,8 @@
-# Pranjay Android App (Capacitor)
+# Pranjay Mobile App (Capacitor)
 
-Native Android shell for the Pranjay cosmetics shop. Loads the deployed Next.js site in a WebView — no separate app codebase to maintain.
+Native Android & iOS shell for the Pranjay cosmetics shop with **advanced native UX** (custom nav, back button, pull-to-refresh, offline banner, native share). Loads the deployed Next.js site — one codebase to maintain.
+
+**Full guide:** [docs/ADVANCED_APP.md](./docs/ADVANCED_APP.md)
 
 ## Prerequisites
 
@@ -60,10 +62,14 @@ npm run ios:open   # sync + open Xcode → Run on your iPhone
 
 ## Plugins included
 
+- `@capacitor/app` — Android back button, app resume refresh
+- `@capacitor/network` — offline detection banner
+- `@capacitor/keyboard` — hides bottom nav while typing
+- `@capacitor/share` — native share sheet on product pages
+- `@capacitor/haptics` — tap feedback on add-to-cart
 - `@capacitor/splash-screen` — branded launch screen
 - `@capacitor/status-bar` — light status bar
-- `@capacitor/haptics` — tap feedback on add-to-cart (via web layer)
-- `@capacitor/app` — app lifecycle
+- `@capacitor/preferences` — native key-value storage (future use)
 
 ## Release builds
 

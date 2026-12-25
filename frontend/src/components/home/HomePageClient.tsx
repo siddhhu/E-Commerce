@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
+import { QuietLink as Link } from '@/components/ui/quiet-link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Sparkles, Truck, Shield, Clock, Heart, ShoppingCart, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -289,6 +289,7 @@ export default function HomePageClient({
                                     <Link
                                         key={category.id}
                                         href={`/products?category=${category.id}`}
+                                        prefetch={false}
                                         className="group overflow-hidden rounded-2xl border border-rose-100 bg-white text-center shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg"
                                     >
                                         <div className="relative h-28 w-full overflow-hidden bg-gradient-to-br from-rose-50 to-amber-50 sm:h-32 md:h-36">

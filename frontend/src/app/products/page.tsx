@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
-import Link from 'next/link';
+import { QuietLink as Link } from '@/components/ui/quiet-link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Filter, Heart, ShoppingCart, Grid3X3, List, Loader2, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 

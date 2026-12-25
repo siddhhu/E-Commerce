@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import { QuietLink as Link } from '@/components/ui/quiet-link';
 import { usePathname } from 'next/navigation';
 import {
     BadgePercent,
@@ -21,6 +21,21 @@ import { cn } from '@/lib/utils';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/lib/social';
 
 const SESSION_KEY = 'pranjay-launch-promo-seen';
+
+// One bootstrap request per page load, not one per navigation: the modal
+// effect re-runs on every route change and every request counts against the
+// hosting allowance.
+type PromoBootstrap = Awaited<ReturnType<typeof homeApi.bootstrap>> | null;
+let promoBootstrapRequest: Promise<PromoBootstrap> | null = null;
+
+function loadPromoOnce(): Promise<PromoBootstrap> {
+    if (!promoBootstrapRequest) {
+        promoBootstrapRequest = homeApi
+            .bootstrap({ featured_limit: 1, discounted_limit: 1 })
+            .catch(() => null);
+    }
+    return promoBootstrapRequest;
+}
 const SKIP_PREFIXES = ['/admin', '/checkout', '/login', '/seller', '/profile/setup'];
 const BRAND = 'Pranjay';
 const SLIDE_COUNT = 4;
@@ -57,7 +72,7 @@ export function LaunchPromoModal() {
 
         Promise.all([
             minDelay,
-            homeApi.bootstrap({ featured_limit: 1, discounted_limit: 1 }).catch(() => null),
+            loadPromoOnce(),
         ]).then(([, bootstrap]) => {
             if (!mounted) return;
             setPromo(bootstrap?.promos?.[0] ?? null);

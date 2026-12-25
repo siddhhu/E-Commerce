@@ -1,7 +1,7 @@
 'use client';
 
 import { Instagram } from 'lucide-react';
-import Link from 'next/link';
+import { QuietLink as Link } from '@/components/ui/quiet-link';
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL } from '@/lib/social';
 
 const UGC_IMAGES = [

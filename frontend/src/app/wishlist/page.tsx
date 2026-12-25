@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { QuietLink as Link } from '@/components/ui/quiet-link';
 import { Heart, ShoppingCart, Trash2, ArrowRight } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';

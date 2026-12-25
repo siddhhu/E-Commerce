@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radius, spacing } from '@/src/theme/colors';
 
@@ -215,6 +216,37 @@ export function EmptyState({
     );
 }
 
+/**
+ * Something went wrong and there is nothing to show yet.
+ * Inline (no flex:1) so it can sit inside a ScrollView without collapsing.
+ */
+export function ErrorState({
+    title = 'We could not reach the shop',
+    message,
+    onRetry,
+    retryLabel = 'Try again',
+}: {
+    title?: string;
+    message?: string;
+    onRetry?: () => void;
+    retryLabel?: string;
+}) {
+    return (
+        <View style={styles.errorState}>
+            <View style={styles.errorIcon}>
+                <Ionicons name="cloud-offline-outline" size={26} color={colors.primary} />
+            </View>
+            <Text style={styles.errorTitle}>{title}</Text>
+            {message ? <Text style={styles.errorMsg}>{message}</Text> : null}
+            {onRetry ? (
+                <View style={styles.errorAction}>
+                    <PrimaryButton label={retryLabel} onPress={onRetry} variant="outline" />
+                </View>
+            ) : null}
+        </View>
+    );
+}
+
 export function LoadingScreen({ label }: { label?: string }) {
     return (
         <View style={styles.loading}>
@@ -330,6 +362,19 @@ const styles = StyleSheet.create({
     chipText: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
     chipTextActive: { color: '#fff' },
     empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
+    errorState: { alignItems: 'center', paddingHorizontal: 28, paddingVertical: 44, gap: 6 },
+    errorIcon: {
+        width: 60,
+        height: 60,
+        borderRadius: 20,
+        backgroundColor: colors.primarySoft,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: 8,
+    },
+    errorTitle: { fontSize: 17, fontWeight: '800', color: colors.text, textAlign: 'center' },
+    errorMsg: { fontSize: 13, color: colors.textMuted, textAlign: 'center', lineHeight: 20, maxWidth: 300 },
+    errorAction: { marginTop: 16, alignSelf: 'stretch', maxWidth: 260, width: '100%' },
     emptyIcon: {
         width: 56,
         height: 56,
