@@ -224,41 +224,22 @@ export default function CheckoutPage() {
             }
         }
 
-        if (!kycComplete) {
-            if (!docNumber || !docValid) {
-                toast({
-                    title: 'Verification Required',
-                    description: 'Please select a document type and enter a valid number to proceed.',
-                    variant: 'destructive',
-                });
-                return false;
-            }
-            if (!docFileUrl) {
-                toast({
-                    title: 'Upload Required',
-                    description: 'Please upload your document. This is a one-time verification.',
-                    variant: 'destructive',
-                });
-                return false;
-            }
+        if (!/^[6-9]\d{9}$/.test(address.phone.replace(/\D/g, '').slice(-10))) {
+            toast({
+                title: 'Invalid phone number',
+                description: 'Please enter a valid 10 digit mobile number.',
+                variant: 'destructive',
+            });
+            return false;
         }
 
         return true;
     };
 
     useEffect(() => {
-        if (!_hasHydrated || isAuthLoading) return;
+        if (!_hasHydrated || isAuthLoading || !isAuthenticated) return;
 
-        if (!isAuthenticated) {
-            toast({
-                title: 'Authentication Required',
-                description: 'Please login to complete your checkout.',
-            });
-            router.push('/login?redirect=/checkout');
-            return;
-        }
-
-        // Block admin/seller from checkout
+        // Block admin/seller from checkout (guests are allowed)
         const role = (user?.role || '').toString().toLowerCase();
         const isAdminOrSeller = (
             role === 'admin' || role === 'super_admin' ||
@@ -323,7 +304,7 @@ export default function CheckoutPage() {
 
     // Pre-warm Razorpay order while user is on checkout with online payment selected
     useEffect(() => {
-        if (paymentMethod !== 'online' || cartPayload.length === 0 || !isAuthenticated) {
+        if (paymentMethod !== 'online' || cartPayload.length === 0) {
             setPrefetchedPrep(null);
             return;
         }
@@ -402,12 +383,6 @@ export default function CheckoutPage() {
         setIsProcessing(true);
 
         try {
-            const kycReady = await ensureKycSubmitted();
-            if (!kycReady) {
-                setIsProcessing(false);
-                return;
-            }
-
             if (paymentMethod === 'cod') {
                 const createdOrder = await ordersApi.completeCheckout({
                     ...checkoutPayloadBase,
@@ -554,8 +529,15 @@ export default function CheckoutPage() {
                                 </p>
                             </div>
                         </div>
+                        {!isAuthenticated && (
+                            <p className="text-sm text-muted-foreground mb-4">
+                                Our team will contact you on WhatsApp or phone to confirm this order.
+                            </p>
+                        )}
                         <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                            <Link href={`/orders/${orderPlaced.id}`}><Button size="lg">View Order Details</Button></Link>
+                            {isAuthenticated && (
+                                <Link href={`/orders/${orderPlaced.id}`}><Button size="lg">View Order Details</Button></Link>
+                            )}
                             <Link href="/products"><Button variant="outline" size="lg"><ShoppingBag className="h-4 w-4 mr-2" />Continue Shopping</Button></Link>
                         </div>
                 </div>
@@ -589,14 +571,15 @@ export default function CheckoutPage() {
                     <Button variant="ghost" className="mb-6" onClick={() => router.push('/cart')}>
                         <ArrowLeft className="h-4 w-4 mr-2" /> Back to Cart
                     </Button>
-                    <h1 className="text-3xl font-bold mb-8">Checkout</h1>
+                    <h1 className="text-3xl font-bold mb-2">Checkout</h1>
+                    <p className="text-sm text-muted-foreground mb-8">No login or KYC needed. Enter your details and place the order.</p>
 
                     <div className="grid lg:grid-cols-3 gap-8">
                         {/* ── Left Column ── */}
                         <div className="lg:col-span-2 space-y-6">
 
                             {/* 1. Business Verification — one-time KYC */}
-                            <Card className={cn("border-2", kycComplete || docValid ? "border-green-300 bg-green-50/30" : "border-orange-200 bg-orange-50/20")}>
+                            <Card className="hidden">
                                 <CardHeader className="pb-3">
                                     <CardTitle className="flex items-center gap-2 text-base">
                                         <Building2 className="h-5 w-5 text-primary" />
@@ -906,18 +889,11 @@ export default function CheckoutPage() {
                                         </div>
                                     </div>
 
-                                    {!kycComplete && (!docValid || !docFileUrl) && (
-                                        <div className="flex items-start gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3">
-                                            <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                                            <span>Complete one-time verification above — enter document number and upload file to proceed.</span>
-                                        </div>
-                                    )}
-
                                     <Button
                                         className="w-full"
                                         size="lg"
                                         onClick={handlePlaceOrder}
-                                        disabled={isProcessing || docUploading || (!kycComplete && (!docValid || !docFileUrl))}
+                                        disabled={isProcessing}
                                     >
                                         {isProcessing ? 'Processing...' : (paymentMethod === 'online' ? 'Pay Now' : 'Place Order')}
                                     </Button>

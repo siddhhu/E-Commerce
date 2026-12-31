@@ -20,7 +20,7 @@ from sqlalchemy import delete as sql_delete
 from pydantic import BaseModel
 from sqlmodel import select
 
-from app.core.dependencies import get_current_active_user
+from app.core.dependencies import get_current_active_user, get_optional_user
 from app.core.pricing import calculate_checkout_amounts
 from app.core.payment_rules import COD_RESTRICTED_MESSAGE, is_cod_allowed
 from app.database import get_session
@@ -74,7 +74,7 @@ class PrepareCheckoutResponse(BaseModel):
 @router.post("/prepare", response_model=PrepareCheckoutResponse, status_code=200)
 async def prepare_checkout(
     data: PrepareCheckoutRequest,
-    current_user: User = Depends(get_current_active_user),
+    current_user: Optional[User] = Depends(get_optional_user()),
     session: AsyncSession = Depends(get_session),
 ):
     """
@@ -87,11 +87,12 @@ async def prepare_checkout(
     from app.models.user import UserRole
     from app.models.product import Product
 
-    # Guard: no admin/seller orders
-    is_admin = current_user.role in [UserRole.ADMIN, UserRole.SUPER_ADMIN]
-    is_seller = current_user.seller_status == "approved" and current_user.user_type == "seller"
-    if is_admin or is_seller:
-        raise ForbiddenException("Admin and seller accounts cannot place orders.")
+    # Guard: no admin/seller orders (guests have no account and are allowed)
+    if current_user is not None:
+        is_admin = current_user.role in [UserRole.ADMIN, UserRole.SUPER_ADMIN]
+        is_seller = current_user.seller_status == "approved" and current_user.user_type == "seller"
+        if is_admin or is_seller:
+            raise ForbiddenException("Admin and seller accounts cannot place orders.")
 
     if not data.cart_items:
         raise BadRequestException("Cart is empty")
@@ -184,7 +185,7 @@ class CompleteCheckoutRequest(BaseModel):
 async def complete_checkout(
     data: CompleteCheckoutRequest,
     background_tasks: BackgroundTasks,
-    current_user: User = Depends(get_current_active_user),
+    current_user: Optional[User] = Depends(get_optional_user()),
     session: AsyncSession = Depends(get_session),
 ):
     """
@@ -205,13 +206,42 @@ async def complete_checkout(
     from app.models.order import PaymentStatus
 
     # ── Guard: no admin/seller orders ─────────────────────────────────────────
-    is_admin = current_user.role in [UserRole.ADMIN, UserRole.SUPER_ADMIN]
-    is_seller = current_user.seller_status == "approved" and current_user.user_type == "seller"
-    if is_admin or is_seller:
-        raise ForbiddenException(
-            "Admin and seller accounts cannot place orders. "
-            "Please use a separate customer account to make purchases."
-        )
+    if current_user is not None:
+        is_admin = current_user.role in [UserRole.ADMIN, UserRole.SUPER_ADMIN]
+        is_seller = current_user.seller_status == "approved" and current_user.user_type == "seller"
+        if is_admin or is_seller:
+            raise ForbiddenException(
+                "Admin and seller accounts cannot place orders. "
+                "Please use a separate customer account to make purchases."
+            )
+
+    # ── Guest checkout: no login or KYC needed ────────────────────────────────
+    if current_user is None:
+        from app.models.user import UserType
+        digits = "".join(ch for ch in data.phone if ch.isdigit())
+        if len(digits) < 10:
+            raise BadRequestException("Please enter a valid 10 digit phone number.")
+        last10 = digits[-10:]
+        guest_email = f"guest_{last10}@guest.pranjay.com"
+        guest_result = await session.execute(select(User).where(User.email == guest_email))
+        current_user = guest_result.scalar_one_or_none()
+        if current_user is None:
+            current_user = User(
+                email=guest_email,
+                phone=data.phone,
+                full_name=data.full_name,
+                is_verified=True,
+                is_active=True,
+                user_type=UserType.customer,
+                role=UserRole.CUSTOMER,
+            )
+            session.add(current_user)
+            await session.flush()
+        else:
+            current_user.phone = data.phone
+            current_user.full_name = data.full_name or current_user.full_name
+            session.add(current_user)
+            await session.flush()
 
     if not data.cart_items:
         raise BadRequestException("Cart is empty")

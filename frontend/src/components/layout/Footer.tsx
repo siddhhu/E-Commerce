@@ -103,7 +103,7 @@ export function Footer() {
                             </li>
                             <li className="flex items-center gap-2">
                                 <Phone className="h-4 w-4 text-primary" />
-                                +91 78700 53331
+                                <a href="tel:+917870053331" className="hover:text-primary transition-colors">+91 78700 53331</a>
                             </li>
                             <li className="flex items-center gap-2">
                                 <Clock className="h-4 w-4 text-primary" />
