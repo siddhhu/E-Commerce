@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
+import { WhatsAppOrderPopup } from '@/components/layout/WhatsAppOrderPopup';
 import { MessageCircle } from 'lucide-react';
 import { NativeAppController } from '@/components/native/NativeAppController';
 import { NetworkStatusBanner } from '@/components/native/NetworkStatusBanner';
@@ -32,6 +33,7 @@ export function AppExperienceProvider({ children }: { children: React.ReactNode 
             <NativeAppController />
             <NetworkStatusBanner />
             {children}
+            <WhatsAppOrderPopup />
             <a
                 href="https://wa.me/917870053331?text=Hi%20Pranjay%2C%20I%20want%20wholesale%20rates%20for%20my%20shop%2Fsalon.%20Please%20send%20the%20price%20list."
                 target="_blank"
