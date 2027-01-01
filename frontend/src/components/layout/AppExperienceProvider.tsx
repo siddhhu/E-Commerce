@@ -35,7 +35,7 @@ export function AppExperienceProvider({ children }: { children: React.ReactNode 
             {children}
             <WhatsAppOrderPopup />
             <a
-                href="https://wa.me/917870053331?text=Hi%20Pranjay%2C%20I%20want%20wholesale%20rates%20for%20my%20shop%2Fsalon.%20Please%20send%20the%20price%20list."
+                href="https://wa.me/919304935670?text=Hi%20Pranjay%2C%20I%20have%20a%20query%20before%20placing%20an%20order.%20Please%20share%20the%20amazing%20discount%20and%20bulk%20order%20rates."
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Order or ask wholesale rates on WhatsApp"

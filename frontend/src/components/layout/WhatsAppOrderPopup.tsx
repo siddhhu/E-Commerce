@@ -5,7 +5,7 @@ import { MessageCircle, X } from 'lucide-react';
 
 const SESSION_KEY = 'pranjay-whatsapp-order-popup-seen';
 const WA_NUMBER = '919304935670';
-const WA_TEXT = 'Hi Pranjay, I want to place/confirm an order. Please share details.';
+const WA_TEXT = 'Hi Pranjay, I have a query before placing an order. Please help. Also share the amazing discount and bulk order rates.';
 
 export function WhatsAppOrderPopup() {
     const [visible, setVisible] = useState(false);
@@ -45,9 +45,9 @@ export function WhatsAppOrderPopup() {
                     <MessageCircle className="h-8 w-8" />
                 </div>
 
-                <h2 className="text-xl font-bold text-slate-900">Confirm your order on WhatsApp</h2>
+                <h2 className="text-xl font-bold text-slate-900">Any query before you order?</h2>
                 <p className="mt-2 text-sm text-slate-600">
-                    Get wholesale rates and confirm your order directly on WhatsApp. Our team will reply with prices and delivery details.
+                    Message us on WhatsApp for any query before ordering. Get an amazing discount on bulk orders. Our team will reply with prices and delivery details.
                 </p>
 
                 <a

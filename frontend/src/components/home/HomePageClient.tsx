@@ -490,7 +490,7 @@ export default function HomePageClient({
                                     <span className="text-2xl">🪙</span>
                                 </div>
                                 <h4 className="font-bold text-lg text-slate-900">Tiered Discounts</h4>
-                                <p className="text-slate-600 text-sm">Save up to 70% on wholesale orders.</p>
+                                <p className="text-slate-600 text-sm">Amazing discount up to 70% on bulk orders.</p>
                             </div>
                             <div className="space-y-4">
                                 <div className="mx-auto w-16 h-16 bg-[#f0e6d2] rounded-full flex items-center justify-center">
@@ -510,11 +510,11 @@ export default function HomePageClient({
 
                         <div className="flex justify-center gap-4">
                             <a
-                                href="https://wa.me/917870053331?text=Hi%20Pranjay%2C%20I%20want%20wholesale%20rates%20for%20my%20shop%2Fsalon.%20Please%20send%20the%20price%20list."
+                                href="https://wa.me/919304935670?text=Hi%20Pranjay%2C%20I%20have%20a%20query%20before%20placing%20an%20order.%20Please%20share%20the%20amazing%20discount%20and%20bulk%20order%20rates."
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >
-                                <Button size="lg" className="bg-[#25D366] hover:bg-[#1eb85a] text-white rounded-full px-8 border-0">Get Wholesale Rates on WhatsApp</Button>
+                                <Button size="lg" className="bg-[#25D366] hover:bg-[#1eb85a] text-white rounded-full px-8 border-0">WhatsApp for any query before order</Button>
                             </a>
                             <Link href="/products">
                                 <Button size="lg" className="bg-[#cca152] hover:bg-[#b88c3d] text-white rounded-full px-8 border-0">View Bulk Pricing</Button>
