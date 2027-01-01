@@ -36,6 +36,8 @@ Ready files in the project folder:
 Add these lines under the image text if you edit it (the creative has no price, COD or delivery line yet):
 
 - `COD Available` – this is the biggest reason people order from a new site.
+- `Pay only after delivery` – builds trust for new customers.
+- `Register & get a free product on your first order` – drives sign-ups.
 - `Free Delivery Above ₹1000`
 - One real price, for example `Lipstick from ₹99` – a number beats "70% off".
 
@@ -44,13 +46,14 @@ Add these lines under the image text if you edit it (the creative has no price, 
 Primary text:
 
 > Christmas Sale is live 🎄 Up to 70% off on cosmetics, skincare and salon essentials.
-> ✅ Cash on Delivery
+> ✅ Cash on Delivery in Darbhanga (pay only after delivery)
+> ✅ Free product when you register
 > ✅ Free delivery above ₹1000
 > ✅ Ships across India
 > Order now at pranjay.com
 
 Headline: `Christmas Sale – Up to 70% Off`
-Description: `COD available · Free delivery above ₹1000`
+Description: `COD in Darbhanga · Free product on signup · Free delivery above ₹1000`
 Button: `Shop Now`
 Link: `https://pranjay.com/products`
 
@@ -58,7 +61,8 @@ Link: `https://pranjay.com/products`
 
 > 🎄 Christmas Sale – 70% तक छूट
 > Cosmetics, skincare और salon products पर।
-> ✅ Cash on Delivery
+> ✅ Darbhanga में Cash on Delivery (delivery ke baad pay)
+> ✅ Register karne par free product
 > ✅ ₹1000 से ऊपर free delivery
 > ✅ पूरे India में delivery
 > अभी order करें – pranjay.com
