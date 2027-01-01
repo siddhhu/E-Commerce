@@ -747,7 +747,7 @@ export default function CheckoutPage() {
                                 <CardHeader><CardTitle>Payment Method</CardTitle></CardHeader>
                                 <CardContent className="space-y-3">
                                     {[
-                                        { id: 'cod', label: 'Cash on Delivery', sub: 'Pay when you receive your order', icon: Banknote },
+                                        { id: 'cod', label: 'Cash on Delivery (COD)', sub: 'Pay only after delivery — available in Darbhanga', icon: Banknote },
                                         { id: 'online', label: 'Online Payment', sub: 'Pay securely via Razorpay (Cards, UPI, NetBanking)', icon: CreditCard },
                                     ].map(({ id, label, sub, icon: Icon }) => {
                                         const isCodOption = id === 'cod';
@@ -776,7 +776,7 @@ export default function CheckoutPage() {
                                                 <div>
                                                     <p className="font-medium">{label}</p>
                                                     <p className="text-sm text-muted-foreground">
-                                                        {isDisabled ? 'Not available outside Bihar' : sub}
+                                                        {isDisabled ? 'COD available only in Darbhanga (PIN 8460xx)' : sub}
                                                     </p>
                                                 </div>
                                             </div>

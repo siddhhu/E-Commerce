@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { QuietLink as Link } from '@/components/ui/quiet-link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Sparkles, Truck, Shield, Clock, Heart, ShoppingCart, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, Sparkles, Truck, Shield, Clock, Heart, ShoppingCart, Loader2, ChevronLeft, ChevronRight, Gift, Banknote } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -262,6 +262,26 @@ export default function HomePageClient({
 
             <div className="container py-3">
                 <ShoppingOffersBar />
+            </div>
+
+            <div className="container py-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <Link href="/login" className="flex items-center gap-3 rounded-xl border border-rose-100 bg-rose-50/60 p-3 hover:bg-rose-100 transition-colors">
+                        <Gift className="h-5 w-5 text-primary shrink-0" />
+                        <div>
+                            <p className="text-sm font-semibold text-slate-900">Register & get a free product on your first order</p>
+                            <p className="text-xs text-slate-600">Sign up in 30 seconds · Claim on WhatsApp after signup</p>
+                        </div>
+                    </Link>
+                    <div className="flex items-center gap-3 rounded-xl border border-rose-100 bg-rose-50/60 p-3">
+                        <Banknote className="h-5 w-5 text-primary shrink-0" />
+                        <p className="text-sm font-semibold text-slate-900">COD option available in Darbhanga</p>
+                    </div>
+                    <div className="flex items-center gap-3 rounded-xl border border-rose-100 bg-rose-50/60 p-3">
+                        <Shield className="h-5 w-5 text-primary shrink-0" />
+                        <p className="text-sm font-semibold text-slate-900">Pay only after delivery — 100% genuine</p>
+                    </div>
+                </div>
             </div>
 
             <div className="flex-1">

@@ -267,6 +267,20 @@ function LoginForm() {
                             ? 'Enter your phone number to receive a verification code'
                             : `We sent a code to ${phone}`}
                     </CardDescription>
+                    {step === 'phone' && (
+                        <div className="mt-3 rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-sm text-rose-700 text-center space-y-1">
+                            <p className="font-semibold">🎁 Free product on your first order</p>
+                            <p className="text-xs text-rose-600">Register in 30 seconds. After signup, message us on WhatsApp to claim your free product.</p>
+                            <a
+                                href="https://wa.me/919304935670?text=Hi%20Pranjay%2C%20I%20just%20registered%20and%20want%20to%20claim%20my%20free%20product."
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-block mt-1 text-xs font-bold text-white bg-[#25D366] rounded-full px-3 py-1 hover:bg-[#1eb85a]"
+                            >
+                                Claim on WhatsApp
+                            </a>
+                        </div>
+                    )}
                 </CardHeader>
 
                 <CardContent>
